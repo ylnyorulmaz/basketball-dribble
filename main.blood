@@ -1,0 +1,101 @@
+namespace basketball_dribble
+
+// Stable C ABI: 16 contiguous f64 values (128 bytes), owned by the host.
+@repr(C)
+pub struct State {
+    px: f64 = 480.0
+    vx: f64 = 0.0
+    bx: f64 = 528.0
+    by: f64 = 330.0
+    vy: f64 = 0.0
+    time: f64 = 0.0
+    phase: f64 = 0.0
+    bounces: f64 = 0.0
+    facing: f64 = 1.0
+    squash: f64 = 0.0
+    power: f64 = 0.0
+    fast: f64 = 0.0
+    gravity: f64 = 1700.0
+    elasticity: f64 = 0.82
+    floor: f64 = 450.0
+    radius: f64 = 17.0
+}
+
+pub fn advance(mut s: State, delta: f64, axis: f64, fast: f64, high: f64) {
+    let dt = std.f64.clamp(delta, 0.0, 0.025)
+    let direction = std.f64.clamp(axis, -1.0, 1.0)
+    s.fast = std.f64.clamp(fast, 0.0, 1.0)
+    s.power = std.f64.clamp(high, 0.0, 1.0)
+    s.time += dt
+    s.vx += (direction * 290.0 - s.vx) * std.f64.clamp(dt * 14.0, 0.0, 1.0)
+    s.px = std.f64.clamp(s.px + s.vx * dt, 85.0, 875.0)
+    if direction > 0.01 { s.facing = 1.0 }
+    if direction < -0.01 { s.facing = -1.0 }
+    s.phase += s.vx.abs() * dt * 0.035
+    s.bx += (s.px + s.facing * 48.0 - s.bx) * std.f64.clamp(dt * 24.0, 0.0, 1.0)
+    s.gravity = 1700.0 + s.fast * 2200.0
+    s.vy += s.gravity * dt
+    s.by += s.vy * dt
+    s.squash = std.f64.max(0.0, s.squash - dt * 7.0)
+    // Hand applies a downward impulse as the rising ball reaches dribble height.
+    let hand_height = 322.0 - s.power * 126.0 + s.fast * 35.0
+    if s.by <= hand_height && s.vy < 0.0 {
+        s.by = hand_height
+        s.vy = 290.0 + s.fast * 230.0
+    }
+    if s.by + s.radius >= s.floor && s.vy > 0.0 {
+        s.by = s.floor - s.radius
+        let rebound = s.vy * s.elasticity
+        let desired = std.f64.sqrt(2.0 * s.gravity * (s.floor - s.radius - hand_height + 12.0))
+        s.vy = -std.f64.max(rebound, desired)
+        s.bounces += 1.0
+        s.squash = 1.0
+    }
+}
+
+@export("game_init")
+pub fn game_init(mut s: State) { s = State {} }
+
+@export("game_step")
+pub fn game_step(mut s: State, dt: f64, axis: f64, fast: f64, high: f64) {
+    advance(mut s, dt, axis, fast, high)
+}
+
+pub fn main() {}
+
+test "gravity and elastic floor collision" {
+    let s = State { by: 432.0, vy: 600.0 }
+    advance(mut s, 0.016, 0.0, 0.0, 0.0)
+    assert s.by == 433.0
+    assert s.vy < 0.0
+    assert s.bounces == 1.0
+}
+
+test "movement remains inside court" {
+    let s = State {}
+    for _i in 0..1000 { advance(mut s, 0.016, 1.0, 0.0, 0.0) }
+    assert s.px <= 875.0
+    assert s.px > 800.0
+    assert s.by <= 433.0
+    assert s.bounces > 5.0
+}
+
+test "fast dribble increases bounce frequency" {
+    let slow = State {}
+    let fast = State {}
+    for _i in 0..1000 {
+        advance(mut slow, 0.016, 0.0, 0.0, 0.0)
+        advance(mut fast, 0.016, 0.0, 1.0, 0.0)
+    }
+    assert fast.bounces > slow.bounces
+}
+
+test "high dribble reaches higher" {
+    let s = State {}
+    let lowest_y: f64 = 433.0
+    for _i in 0..400 {
+        advance(mut s, 0.016, 0.0, 0.0, 1.0)
+        lowest_y = std.f64.min(lowest_y, s.by)
+    }
+    assert lowest_y < 220.0
+}
