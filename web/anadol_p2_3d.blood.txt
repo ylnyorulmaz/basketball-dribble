@@ -945,9 +945,11 @@ fn half_width(y: f64) -> f64 {
 }
 // Plan view rounding of the nose and tail corners.
 fn end_pull(x: f64) -> f64 {
-    let n = clamp01((x - 1.600) / 0.420)
-    let t = clamp01((-1.600 - x) / 0.420)
-    0.100 * (n*n*n) + 0.100 * (t*t*t)
+    // Cosine-eased taper so the plan-view corner is a curve, not a chamfer.
+    let n = clamp01((x - 1.470) / 0.550)
+    let t = clamp01((-1.470 - x) / 0.550)
+    0.130 * (0.5 - 0.5 * std.f64.cos(n * 3.141592653589793))
+        + 0.130 * (0.5 - 0.5 * std.f64.cos(t * 3.141592653589793))
 }
 // Radius of the wheel-arch opening (cut in the flank) for a given x: returns
 // the y at which the flank must start, or the null threshold when outside.
@@ -1008,7 +1010,8 @@ fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
         let nb = p(0.0, 0.55, side)
         let _ = (ra, rb, na, nb)
     }
-    // Arch lips: a bright rolled edge around both openings (quarter arcs).
+    // Arch lips: a bright rolled edge around both openings (quarter arcs),
+    // plus a dark inner liner that gives the wheel well real depth.
     for axle in [AXLE_F, AXLE_R] {
         for k in 0..26 {
             let a = k.to_f64() / 26.0 * 3.141592653589793
@@ -1020,6 +1023,20 @@ fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
             s.ink = BODY_LIGHT
             if side > 0.0 { face_out(mut out, mut s, p0, p1, p2, p3, p(0.0,0.0,side), BODY_LIGHT) }
             else { face_out(mut out, mut s, p1, p0, p3, p2, p(0.0,0.0,side), BODY_LIGHT) }
+            // Liner: a dark half-barrel behind the lips, 70 mm inboard.
+            let q0 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.730)
+            let q1 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.730)
+            let q2 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.600)
+            let q3 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.600)
+            s.ink = TRIM
+            if side > 0.0 { face_out(mut out, mut s, q0, q1, q2, q3, p(-0.6, -0.2, side*0.55), TRIM) }
+            else { face_out(mut out, mut s, q1, q0, q3, q2, p(-0.6, -0.2, side*0.55), TRIM) }
+            // Liner bottom: closes the well to the sill line.
+            let r0 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.730)
+            let r1 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.730)
+            let r2 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.600)
+            let r3 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.600)
+            let _ = (r0, r1, r2, r3)
         }
     }
 }

@@ -59,9 +59,11 @@ fn half_width(y: f64) -> f64 {
 }
 // Plan view rounding of the nose and tail corners.
 fn end_pull(x: f64) -> f64 {
-    let n = clamp01((x - 1.600) / 0.420)
-    let t = clamp01((-1.600 - x) / 0.420)
-    0.100 * (n*n*n) + 0.100 * (t*t*t)
+    // Cosine-eased taper so the plan-view corner is a curve, not a chamfer.
+    let n = clamp01((x - 1.470) / 0.550)
+    let t = clamp01((-1.470 - x) / 0.550)
+    0.130 * (0.5 - 0.5 * std.f64.cos(n * 3.141592653589793))
+        + 0.130 * (0.5 - 0.5 * std.f64.cos(t * 3.141592653589793))
 }
 // Radius of the wheel-arch opening (cut in the flank) for a given x: returns
 // the y at which the flank must start, or the null threshold when outside.
