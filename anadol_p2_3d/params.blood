@@ -29,38 +29,39 @@ const PLATE: Ink = Ink { r:0.82, g:0.83, b:0.78, m:0.20 }
 const FRAME: Ink = Ink { r:0.045, g:0.050, b:0.055, m:0.60 }
 
 // ── Overall proportions (metres) ─────────────────────────────────────────────
-const LENGTH: f64 = 3.90          // bumper to bumper
-const WIDTH: f64 = 1.60           // body flank to flank (wheels poke past)
-const HEIGHT: f64 = 1.50          // ground to roof crown
-const WHEELBASE: f64 = 2.54
-const TRACK: f64 = 0.660          // half track: wheel centre |z| (tyre outer face 0.735, tucked inside the 0.782 arch lip)
-const WHEEL_R: f64 = 0.315
-const WHEEL_W: f64 = 0.150
-const AXLE_F: f64 = 1.24          // front axle x
-const AXLE_R: f64 = -1.30         // rear axle x  (1.24 + 1.30 = 2.54)
+const LENGTH: f64 = 4.300         // bumper to bumper (4300 mm)
+const WIDTH: f64 = 1.645          // body flank to flank (1645 mm)
+const HEIGHT: f64 = 1.440         // ground to roof crown (1440 mm)
+const WHEELBASE: f64 = 2.565      // 2565 mm
+const TRACK: f64 = 0.675          // half track: wheel centre |z| (track 1350 mm)
+const WHEEL_R: f64 = 0.315        // 165/80 R13 rolling radius
+const WHEEL_W: f64 = 0.165        // 165 mm section width
+const AXLE_F: f64 = 1.2825        // front axle x
+const AXLE_R: f64 = -1.2825       // rear axle x  (2.565 m wheelbase)
+const GROUND_CLEARANCE: f64 = 0.180  // beneath the chassis rails
 
 // ── Body section line (Y) ────────────────────────────────────────────────────
 const Y_SILL: f64 = 0.33          // bottom of the body shell
-const Y_BELT: f64 = 0.86          // beltline / top of the doors
-const Y_BED_RAIL: f64 = 0.98      // cargo bed side wall top
-const Y_ROOF: f64 = 1.48          // roof crown
-const X_COWL: f64 = 0.86          // base of windscreen
-const X_NOSE: f64 = 1.90          // front panel (grille) plane
-const X_TAIL: f64 = -1.90         // tailgate plane
-const X_CAB_REAR: f64 = -0.62     // rear wall of the cab (bed starts here)
+const Y_BELT: f64 = 0.860         // beltline / top of the doors
+const Y_BED_RAIL: f64 = 0.980     // cargo bed side wall top
+const Y_ROOF: f64 = 1.440         // roof crown (= overall height)
+const X_COWL: f64 = 0.860         // base of windscreen
+const X_NOSE: f64 = 1.975         // front panel (grille) plane
+const X_TAIL: f64 = -1.975        // tailgate plane
+const X_CAB_REAR: f64 = -0.620    // rear wall of the cab (bed starts here)
 
 // Half-width of the body at a given height: flat flanks with a rolled shoulder
 // and a slight tuck-under below the sill line.
 fn half_width(y: f64) -> f64 {
     let shoulder = smooth((y - 0.78) / 0.10) * 0.035
     let tuck = smooth((0.55 - y) / 0.26) * 0.035
-    0.770 - shoulder - tuck
+    0.8225 - shoulder - tuck
 }
 // Plan view rounding of the nose and tail corners.
 fn end_pull(x: f64) -> f64 {
-    let n = clamp01((x - 1.52) / 0.43)
-    let t = clamp01((-1.52 - x) / 0.43)
-    0.10 * (n*n*n) + 0.10 * (t*t*t)
+    let n = clamp01((x - 1.600) / 0.420)
+    let t = clamp01((-1.600 - x) / 0.420)
+    0.100 * (n*n*n) + 0.100 * (t*t*t)
 }
 // Radius of the wheel-arch opening (cut in the flank) for a given x: returns
 // the y at which the flank must start, or the null threshold when outside.

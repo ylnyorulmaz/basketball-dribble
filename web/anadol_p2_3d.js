@@ -161,12 +161,13 @@ try {
   const { instance } = await WebAssembly.instantiateStreaming(fetch('./anadol_p2.wasm?v=1'), {});
   const e = instance.exports;
   e.__wasm_call_ctors?.();
-  if (e.anadol_version() !== 1) throw Error('Stale WASM version');
+  if (e.anadol_version() !== 2) throw Error('Stale WASM version');
   const capacity = e.anadol_capacity();
   const pointer = e.blood_alloc(capacity * 4, 16) >>> 0;
   if (!pointer) throw Error('WASM allocation failed');
   const start = performance.now();
   const count = e.anadol_model(pointer, capacity);
+  const qaMask = typeof e.anadol_qa === 'function' ? e.anadol_qa(pointer, capacity) : null;
   const elapsed = performance.now() - start;
   if (!count || count % 3 !== 0 || count * 10 > capacity) throw Error('Invalid Blood mesh output');
 
@@ -182,6 +183,7 @@ try {
     for (let j = 0; j < 9; j++) bucket.push(raw[o + j]);
   }
   e.blood_free(pointer, capacity * 4);
+  if (qaMask !== null && qaMask !== 0) console.warn('anadol_qa failed, mask =', qaMask);
 
   model = new THREE.Group();
   scene.add(model);
@@ -203,6 +205,7 @@ try {
 
   const bounds = new THREE.Box3().setFromObject(model);
   $('triangles').textContent = (count / 3).toLocaleString('tr-TR');
+  $('dims').textContent = `${(bounds.max.x - bounds.min.x).toFixed(2)}×${(bounds.max.z - bounds.min.z).toFixed(2)}×${(bounds.max.y - bounds.min.y).toFixed(2)}`;
   $('vertices').textContent = count.toLocaleString('tr-TR');
   $('engine').textContent = 'BLOOD MESH / LIVE';
   $('loading').hidden = true;
@@ -237,6 +240,7 @@ try {
     version: e.anadol_version(),
     gpu, softwareGPU: software,
     vertices: count, triangles: count / 3,
+    qa: qaMask,
     generationMs: elapsed,
     producer: 'Blood WASM anadol_model (anadol_p2_3d)',
     bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() },

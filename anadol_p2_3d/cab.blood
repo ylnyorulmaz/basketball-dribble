@@ -8,8 +8,8 @@ namespace anadol_p2_3d
 
 const X_WT: f64 = 0.52      // windscreen top x
 const X_CAB_TOP_REAR: f64 = -0.585
-const Z_BELT: f64 = 0.665   // cab half-width at the beltline
-const Z_ROOF: f64 = 0.545   // half-width at the roof rail
+const Z_BELT: f64 = 0.715   // cab half-width at the beltline
+const Z_ROOF: f64 = 0.585   // half-width at the roof rail
 
 fn build_cab(mut out: [f32], mut s: Mesh) {
     for side in [-1.0f64, 1.0f64] {
@@ -87,9 +87,9 @@ fn build_cab(mut out: [f32], mut s: Mesh) {
             p(0.0, 0.0, sg), BODY_LIGHT)
         // 8) Simple round mirror on a short stalk, ahead of the A-pillar.
         s.ink = CHROME
-        box(mut out, mut s, p(X_COWL+0.055, Y_BELT+0.085, sg*(Z_BELT+0.030)), 0.020, 0.012, 0.030, CHROME)
-        ellipsoid(mut out, mut s, p(X_COWL+0.075, Y_BELT+0.105, sg*(Z_BELT+0.086)), 0.018, 0.042, 0.042, CHROME)
-        ellipsoid(mut out, mut s, p(X_COWL+0.086, Y_BELT+0.105, sg*(Z_BELT+0.098)), 0.004, 0.030, 0.030, GLASS)
+        box(mut out, mut s, p(X_COWL+0.055, Y_BELT+0.085, sg*(Z_BELT+0.022)), 0.020, 0.012, 0.022, CHROME)
+        ellipsoid(mut out, mut s, p(X_COWL+0.075, Y_BELT+0.105, sg*(Z_BELT+0.060)), 0.018, 0.042, 0.042, CHROME)
+        ellipsoid(mut out, mut s, p(X_COWL+0.086, Y_BELT+0.105, sg*(Z_BELT+0.072)), 0.004, 0.030, 0.030, GLASS)
     }
 
     // Roof: gently crowned in five strips, with a small rear overhang.

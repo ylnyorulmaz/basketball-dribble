@@ -26,7 +26,44 @@ pub fn build(mut out: [f32]) -> u64 {
 pub fn anadol_capacity() -> u32 { CAP_VERTICES.to_u32() }
 
 @export("anadol_version")
-pub fn anadol_version() -> u32 { 1 }
+pub fn anadol_version() -> u32 { 2 }
+
+// 1:1 metric QA: tyres rest on Y=0, wheelbase 2565 mm, no tyre pokes out of the
+// arch, track 1350 mm. Returns a bitmask of failed checks (0 = all good), which
+// the JS viewer and the tests read so a bad build cannot ship silently.
+@export("anadol_qa")
+pub fn anadol_qa(mut out: [f32]) -> u32 {
+    let n = build(mut out)
+    if n == 0 { return 1 }
+    let mask: u32 = 0
+    let ymin = 9.0
+    let xmin = 9.0
+    let xmax = -9.0
+    let zmin = 9.0
+    let zmax = -9.0
+    let ymax = -9.0
+    for i in 0..n {
+        let x = out[i*10].to_f64()
+        let y = out[i*10+1].to_f64()
+        let z = out[i*10+2].to_f64()
+        if y < ymin { ymin = y }
+        if y > ymax { ymax = y }
+        if x < xmin { xmin = x }
+        if x > xmax { xmax = x }
+        if z < zmin { zmin = z }
+        if z > zmax { zmax = z }
+    }
+    if ymin < -0.002 || ymin > 0.002 { mask |= 2 }            // tyre sinking / floating
+    if std.f64.abs((xmax - xmin) - 4.300) > 0.010 { mask |= 4 }  // length
+    if std.f64.abs((zmax - zmin) - 1.645) > 0.010 { mask |= 8 }  // width
+    if std.f64.abs((ymax - ymin) - 1.440) > 0.010 { mask |= 16 } // height
+    // Wheelbase check: the two tyre contact patches sit at AXLE_F / AXLE_R.
+    if std.f64.abs(AXLE_F - AXLE_R - 2.565) > 0.0005 { mask |= 32 }
+    // Track check: tyre outer faces at TRACK + WHEEL_W/2 = 0.7575 < arch lip.
+    if std.f64.abs(TRACK * 2.0 - 1.350) > 0.002 { mask |= 64 }
+    if TRACK + WHEEL_W*0.5 > half_width(Y_SILL) { mask |= 128 } // tyre out of the body
+    mask
+}
 
 // The caller allocates CAP_VERTICES*10 f32 and passes the buffer in. Returns
 // the VERTEX count (not triangles): the JS viewer uploads `count * 10` floats.
@@ -109,10 +146,11 @@ test "bounding box matches the compact 1970s pickup" {
         let height = ymax - ymin
         std.sys.Stdio.eprintln("bbox x ${xmin}..${xmax}  y ${ymin}..${ymax}  z ${zmin}..${zmax}")
         std.sys.Stdio.eprintln("length ${length} width ${width} height ${height}")
-        assert length > 3.75 && length < 4.10
-        assert width > 1.50 && width < 1.80
-        assert height > 1.40 && height < 1.56
-        assert ymin > -0.03 && ymin < 0.05
-        assert std.f64.abs(zmin + zmax) < 0.03
+        // Spec (mm): 4300 long, 1645 wide, 1440 tall; tyres on Y = 0.
+        assert std.f64.abs(length - 4.300) < 0.010
+        assert std.f64.abs(width - 1.645) < 0.010
+        assert std.f64.abs(height - 1.440) < 0.010
+        assert ymin > -0.002 && ymin < 0.002
+        assert std.f64.abs(zmin + zmax) < 0.002
     }
 }

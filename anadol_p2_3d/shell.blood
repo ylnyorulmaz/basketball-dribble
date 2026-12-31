@@ -9,8 +9,8 @@ namespace anadol_p2_3d
 // strip list is generated once so the two sides stay exact mirrors.
 fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
     let n: u64 = 96
-    let x0: f64 = -1.985
-    let x1: f64 = 1.975
+    let x0: f64 = -2.050
+    let x1: f64 = 2.060
     for k in 0..n {
         let xa = x0 + (x1-x0) * k.to_f64() / n.to_f64()
         let xb = x0 + (x1-x0) * (k+1).to_f64() / n.to_f64()
@@ -51,10 +51,10 @@ fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
         for k in 0..26 {
             let a = k.to_f64() / 26.0 * 3.141592653589793
             let b = (k+1).to_f64() / 26.0 * 3.141592653589793
-            let p0 = p(axle + 0.365*std.f64.cos(a), 0.315 + 0.365*std.f64.sin(a), side*0.760)
-            let p1 = p(axle + 0.365*std.f64.cos(b), 0.315 + 0.365*std.f64.sin(b), side*0.760)
-            let p2 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.760)
-            let p3 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.760)
+            let p0 = p(axle + 0.365*std.f64.cos(a), 0.315 + 0.365*std.f64.sin(a), side*0.800)
+            let p1 = p(axle + 0.365*std.f64.cos(b), 0.315 + 0.365*std.f64.sin(b), side*0.800)
+            let p2 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.800)
+            let p3 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.800)
             s.ink = BODY_LIGHT
             if side > 0.0 { face_out(mut out, mut s, p0, p1, p2, p3, p(0.0,0.0,side), BODY_LIGHT) }
             else { face_out(mut out, mut s, p1, p0, p3, p2, p(0.0,0.0,side), BODY_LIGHT) }
@@ -67,15 +67,15 @@ fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
 fn build_front_apron(mut out: [f32], mut s: Mesh) {
     // Lower valance below the grille (a shallow box closing the nose).
     s.ink = BODY
-    box(mut out, mut s, p(1.905, 0.42, 0.0), 0.085, 0.10, 0.735, BODY)
+    box(mut out, mut s, p(1.940, 0.420, 0.0), 0.085, 0.100, 0.800, BODY)
     // Panel from the grille bottom up to the bonnet leading edge.
-    face_out(mut out, mut s, p(1.985,0.52,-0.76), p(1.985,0.80,-0.76), p(1.985,0.80,0.76), p(1.985,0.52,0.76), p(1.0,0.0,0.0), BODY)
+    face_out(mut out, mut s, p(2.060,0.52,-0.800), p(2.060,0.80,-0.800), p(2.060,0.80,0.800), p(2.060,0.52,0.800), p(1.0,0.0,0.0), BODY)
     // Rounded corners: four corner fillets between the nose and the flanks.
     for side in [-1.0f64, 1.0f64] {
         s.ink = BODY
         face_out(mut out, mut s,
-            p(1.99, 0.52, side*0.760), p(1.99, 0.80, side*0.760),
-            p(1.905, 0.80, side*0.760), p(1.905, 0.52, side*0.760),
+            p(2.064, 0.52, side*0.800), p(2.064, 0.80, side*0.800),
+            p(1.975, 0.80, side*0.787), p(1.975, 0.52, side*0.787),
             p(0.72, 0.0, side*0.69), BODY)
     }
 }
@@ -161,17 +161,17 @@ fn hood_slope(x: f64) -> f64 {
 // Half-width of the bonnet at x (narrows towards the nose).
 fn hood_half(x: f64) -> f64 {
     let t = clamp01((x - X_COWL) / (X_NOSE - X_COWL))
-    0.700 - 0.055 * t*t
+    0.760 - 0.055 * t*t
 }
 
 // Floor pan + sills: closes the underside and gives the body a solid bottom.
 fn build_underbody(mut out: [f32], mut s: Mesh) {
     s.ink = TRIM
-    face_out(mut out, mut s, p(-2.00, 0.325, -0.700), p(2.00, 0.325, -0.700), p(2.00, 0.325, 0.700), p(-2.00, 0.325, 0.700), p(0.0,-1.0,0.0), TRIM)
+    face_out(mut out, mut s, p(-2.070, 0.325, -0.790), p(2.070, 0.325, -0.790), p(2.070, 0.325, 0.790), p(-2.070, 0.325, 0.790), p(0.0,-1.0,0.0), TRIM)
     // Sills: painted rocker panels under the doors, between the arches.
     for side in [-1.0f64, 1.0f64] {
         s.ink = BODY_DARK
-        box(mut out, mut s, p(0.0, 0.352, side*0.762), 0.760, 0.030, 0.020, BODY_DARK)
+        box(mut out, mut s, p(0.0, 0.352, side*0.800), 0.800, 0.030, 0.020, BODY_DARK)
     }
 }
 

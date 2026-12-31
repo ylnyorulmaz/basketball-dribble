@@ -3,4 +3,5 @@ Package {
     version: "0.1.0"
     entry: "basketball_dribble.main"
     ffi: Ffi { symbols: ["game_init", "game_step"] }
+    deps: [Dep { name: "materials", source: .Blood }]
 }

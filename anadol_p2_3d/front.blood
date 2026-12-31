@@ -6,11 +6,11 @@ namespace anadol_p2_3d
 // a simple chrome bumper, and the front number plate.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const GRILLE_X: f64 = 1.900
+const GRILLE_X: f64 = 1.960
 const GRILLE_Y0: f64 = 0.560
 const GRILLE_Y1: f64 = 0.800
-const GRILLE_ZT: f64 = 0.345      // half width at the top (trapezoid)
-const GRILLE_ZB: f64 = 0.300      // half width at the bottom
+const GRILLE_ZT: f64 = 0.360      // half width at the top (trapezoid)
+const GRILLE_ZB: f64 = 0.315      // half width at the bottom
 
 // Half width of the trapezoidal grille at height y.
 fn grille_w(y: f64) -> f64 {
@@ -66,8 +66,8 @@ fn build_grille(mut out: [f32], mut s: Mesh) {
 
 fn build_headlamps(mut out: [f32], mut s: Mesh) {
     for side in [-1.0f64, 1.0f64] {
-        let lz = side * 0.560
-        let cx = 1.940
+        let lz = side * 0.590
+        let cx = 2.010
         let cy = 0.742
         // Chrome bezel, matte bowl, clear lens, bright centre bulb shield.
         s.ink = CHROME
@@ -79,29 +79,29 @@ fn build_headlamps(mut out: [f32], mut s: Mesh) {
         s.ink = CHROME
         ellipsoid(mut out, mut s, p(cx+0.050, cy, lz), 0.010, 0.030, 0.030, CHROME)
         // Amber indicator under the lamp, outboard.
-        let sz = side * 0.610
+        let sz = side * 0.640
         s.ink = CHROME
-        ellipsoid(mut out, mut s, p(1.905, 0.560, sz), 0.030, 0.048, 0.048, CHROME)
+        ellipsoid(mut out, mut s, p(1.975, 0.560, sz), 0.030, 0.048, 0.048, CHROME)
         s.ink = LENS_AMBER
-        ellipsoid(mut out, mut s, p(1.921, 0.560, sz), 0.028, 0.038, 0.038, LENS_AMBER)
+        ellipsoid(mut out, mut s, p(1.991, 0.560, sz), 0.028, 0.038, 0.038, LENS_AMBER)
         // Small clear parking lamp beside the grille.
         s.ink = LENS_CLEAR
-        ellipsoid(mut out, mut s, p(1.960, 0.690, side*0.395), 0.016, 0.026, 0.026, LENS_CLEAR)
+        ellipsoid(mut out, mut s, p(2.030, 0.690, side*0.420), 0.016, 0.026, 0.026, LENS_CLEAR)
     }
 }
 
 fn build_front_bumper(mut out: [f32], mut s: Mesh) {
     // Simple chrome bumper: a bar with soft corners that wraps the nose.
-    let x: f64 = 1.925
+    let x: f64 = 1.995
     let y: f64 = 0.452
     for k in 0..16 {
         let t = k.to_f64() / 16.0
         let u = (k+1).to_f64() / 16.0
-        let z0 = -0.760 + 1.520 * t
-        let z1 = -0.760 + 1.520 * u
+        let z0 = -0.800 + 1.600 * t
+        let z1 = -0.800 + 1.600 * u
         // Corner sweep: pull the bar back behind the wheel-arch line.
-        let d0 = clamp01((std.f64.abs(z0) - 0.620) / 0.175)
-        let d1 = clamp01((std.f64.abs(z1) - 0.620) / 0.175)
+        let d0 = clamp01((std.f64.abs(z0) - 0.640) / 0.180)
+        let d1 = clamp01((std.f64.abs(z1) - 0.640) / 0.180)
         let x0 = x - 0.100 * d0 * d0
         let x1 = x - 0.100 * d1 * d1
         s.ink = CHROME
@@ -119,18 +119,18 @@ fn build_front_bumper(mut out: [f32], mut s: Mesh) {
     // Bumper overriders and bolts.
     for side in [-1.0f64, 1.0f64] {
         s.ink = CHROME
-        ellipsoid(mut out, mut s, p(1.942, 0.462, side*0.400), 0.028, 0.060, 0.036, CHROME)
+        ellipsoid(mut out, mut s, p(2.012, 0.462, side*0.420), 0.028, 0.060, 0.036, CHROME)
         s.ink = CHROME_DARK
-        ellipsoid(mut out, mut s, p(1.964, 0.462, side*0.400), 0.008, 0.038, 0.022, CHROME_DARK)
+        ellipsoid(mut out, mut s, p(2.034, 0.462, side*0.420), 0.008, 0.038, 0.022, CHROME_DARK)
     }
     // Front number plate on a small bracket under the grille.
     s.ink = PLATE
-    box(mut out, mut s, p(1.900, 0.560, 0.0), 0.010, 0.042, 0.180, PLATE)
+    box(mut out, mut s, p(1.975, 0.560, 0.0), 0.010, 0.042, 0.180, PLATE)
     s.ink = TRIM
-    box(mut out, mut s, p(1.910, 0.560, 0.0), 0.004, 0.034, 0.162, TRIM)
+    box(mut out, mut s, p(1.985, 0.560, 0.0), 0.004, 0.034, 0.162, TRIM)
     // A chrome strip across the bonnet's leading edge (grille top garnish).
     s.ink = CHROME
-    box(mut out, mut s, p(1.895, 0.826, 0.0), 0.014, 0.012, 0.520, CHROME)
+    box(mut out, mut s, p(1.960, 0.826, 0.0), 0.014, 0.012, 0.560, CHROME)
 }
 
 fn build_front(mut out: [f32], mut s: Mesh) {

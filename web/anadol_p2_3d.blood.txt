@@ -7,14 +7,14 @@ namespace anadol_p2_3d
 // ─────────────────────────────────────────────────────────────────────────────
 
 const BED_FLOOR: f64 = 0.700
-const BED_X0: f64 = -1.900       // tailgate plane (outer face)
+const BED_X0: f64 = -2.147       // tailgate plane (outer face)
 const BED_RIBS: u64 = 7          // fluting ribs per side
 
 fn build_cargo_bed(mut out: [f32], mut s: Mesh) {
     // 1) Bed floor (timber slats across the load area).
     for k in 0..7 {
-        let z0 = -0.600 + k.to_f64() * 0.171
-        let z1 = z0 + 0.152
+        let z0 = -0.640 + k.to_f64() * 0.182
+        let z1 = z0 + 0.162
         s.ink = FLOOR_WOOD
         face_out(mut out, mut s,
             p(X_CAB_REAR-0.020, BED_FLOOR, z0), p(BED_X0+0.020, BED_FLOOR, z0),
@@ -28,8 +28,8 @@ fn build_cargo_bed(mut out: [f32], mut s: Mesh) {
     }
     // 2) Side walls: outer skin, inner wall, rolled top rail, vertical ribs.
     for side in [-1.0f64, 1.0f64] {
-        let zo = 0.782
-        let zi = 0.720
+        let zo = 0.821
+        let zi = 0.760
         // Outer skin (tail end slightly narrower: plan-view taper).
         s.ink = BODY
         face_out(mut out, mut s,
@@ -58,17 +58,17 @@ fn build_cargo_bed(mut out: [f32], mut s: Mesh) {
             let xr = (X_CAB_REAR - 0.070) + ((BED_X0 + 0.090) - (X_CAB_REAR - 0.070)) * t
             s.ink = BODY_LIGHT
             face_out(mut out, mut s,
-                p(xr+0.014, Y_BED_RAIL-0.020, side*(zo+0.004)),
-                p(xr-0.014, Y_BED_RAIL-0.020, side*(zo+0.004)),
-                p(xr-0.014, 0.430, side*(zo+0.004)),
-                p(xr+0.014, 0.430, side*(zo+0.004)),
+                p(xr+0.014, Y_BED_RAIL-0.020, side*(zo+0.000)),
+                p(xr-0.014, Y_BED_RAIL-0.020, side*(zo+0.000)),
+                p(xr-0.014, 0.430, side*(zo+0.000)),
+                p(xr+0.014, 0.430, side*(zo+0.000)),
                 p(0.0, 0.0, side), BODY_LIGHT)
             s.ink = BODY_DARK
             face_out(mut out, mut s,
-                p(xr-0.014, Y_BED_RAIL-0.020, side*(zo+0.004)),
+                p(xr-0.014, Y_BED_RAIL-0.020, side*(zo+0.000)),
                 p(xr-0.026, Y_BED_RAIL-0.020, side*(zo+0.002)),
                 p(xr-0.026, 0.430, side*(zo+0.002)),
-                p(xr-0.014, 0.430, side*(zo+0.004)),
+                p(xr-0.014, 0.430, side*(zo+0.000)),
                 p(0.0, 0.0, side), BODY_DARK)
         }
         // Wheel box inside the bed, over the rear axle.
@@ -87,26 +87,26 @@ fn build_cargo_bed(mut out: [f32], mut s: Mesh) {
     //    this adds the internal board and the cab/bed joint strap.
     s.ink = BODY_DARK
     face_out(mut out, mut s,
-        p(X_CAB_REAR-0.020, Y_BED_RAIL, 0.700), p(X_CAB_REAR-0.020, Y_BED_RAIL, -0.700),
-        p(X_CAB_REAR-0.020, BED_FLOOR, -0.700), p(X_CAB_REAR-0.020, BED_FLOOR, 0.700),
+        p(X_CAB_REAR-0.020, Y_BED_RAIL, 0.745), p(X_CAB_REAR-0.020, Y_BED_RAIL, -0.745),
+        p(X_CAB_REAR-0.020, BED_FLOOR, -0.745), p(X_CAB_REAR-0.020, BED_FLOOR, 0.745),
         p(-1.0, 0.0, 0.0), BODY_DARK)
     // 4) Tailgate: closed drop-down panel, outer skin + inner face + trim bar
     //    + raised block lettering.
     s.ink = BODY
     face_out(mut out, mut s,
-        p(BED_X0, Y_BED_RAIL-0.004, -0.760), p(BED_X0, Y_BED_RAIL-0.004, 0.760),
-        p(BED_X0, 0.400, 0.760), p(BED_X0, 0.400, -0.760),
+        p(BED_X0, Y_BED_RAIL-0.004, -0.805), p(BED_X0, Y_BED_RAIL-0.004, 0.805),
+        p(BED_X0, 0.400, 0.805), p(BED_X0, 0.400, -0.805),
         p(-1.0, 0.0, 0.0), BODY)
     s.ink = BODY_DARK
     face_out(mut out, mut s,
-        p(BED_X0+0.016, Y_BED_RAIL-0.020, 0.744), p(BED_X0+0.016, Y_BED_RAIL-0.020, -0.744),
-        p(BED_X0+0.016, 0.420, -0.744), p(BED_X0+0.016, 0.420, 0.744),
+        p(BED_X0+0.016, Y_BED_RAIL-0.020, 0.789), p(BED_X0+0.016, Y_BED_RAIL-0.020, -0.789),
+        p(BED_X0+0.016, 0.420, -0.789), p(BED_X0+0.016, 0.420, 0.789),
         p(1.0, 0.0, 0.0), BODY_DARK)
     // Bright trim bar across the tailgate (the "ANADOL" style band).
     s.ink = CHROME
     face_out(mut out, mut s,
-        p(BED_X0-0.006, 0.845, -0.700), p(BED_X0-0.006, 0.845, 0.700),
-        p(BED_X0-0.006, 0.805, 0.700), p(BED_X0-0.006, 0.805, -0.700),
+        p(BED_X0-0.006, 0.845, -0.740), p(BED_X0-0.006, 0.845, 0.740),
+        p(BED_X0-0.006, 0.805, 0.740), p(BED_X0-0.006, 0.805, -0.740),
         p(-1.0, 0.0, 0.0), CHROME)
     // Raised block lettering "ANADOL": five chunky glyph blocks made of
     // strokes on the tailgate above the trim bar, centred.
@@ -114,17 +114,17 @@ fn build_cargo_bed(mut out: [f32], mut s: Mesh) {
     // Tailgate hinges and latches.
     for side in [-1.0f64, 1.0f64] {
         s.ink = CHROME_DARK
-        box(mut out, mut s, p(BED_X0+0.040, Y_BED_RAIL-0.014, side*0.560), 0.030, 0.014, 0.028, CHROME_DARK)
-        box(mut out, mut s, p(BED_X0+0.034, 0.470, side*0.520), 0.022, 0.022, 0.030, CHROME_DARK)
+        box(mut out, mut s, p(BED_X0+0.040, Y_BED_RAIL-0.014, side*0.592), 0.030, 0.014, 0.028, CHROME_DARK)
+        box(mut out, mut s, p(BED_X0+0.034, 0.470, side*0.550), 0.022, 0.022, 0.030, CHROME_DARK)
     }
     // Taillights: small vertical rectangles in the rear corners.
     for side in [-1.0f64, 1.0f64] {
         s.ink = TRIM
-        box(mut out, mut s, p(BED_X0-0.004, 0.700, side*0.690), 0.020, 0.090, 0.042, TRIM)
+        box(mut out, mut s, p(BED_X0-0.004, 0.700, side*0.730), 0.020, 0.090, 0.042, TRIM)
         s.ink = LENS_RED
-        box(mut out, mut s, p(BED_X0-0.010, 0.738, side*0.690), 0.010, 0.048, 0.034, LENS_RED)
+        box(mut out, mut s, p(BED_X0-0.010, 0.738, side*0.730), 0.010, 0.048, 0.034, LENS_RED)
         s.ink = LENS_AMBER
-        box(mut out, mut s, p(BED_X0-0.010, 0.660, side*0.690), 0.010, 0.026, 0.034, LENS_AMBER)
+        box(mut out, mut s, p(BED_X0-0.010, 0.660, side*0.730), 0.010, 0.026, 0.034, LENS_AMBER)
     }
     // Number plate on the tailgate, low centre-left.
     s.ink = PLATE
@@ -199,8 +199,8 @@ namespace anadol_p2_3d
 
 const X_WT: f64 = 0.52      // windscreen top x
 const X_CAB_TOP_REAR: f64 = -0.585
-const Z_BELT: f64 = 0.665   // cab half-width at the beltline
-const Z_ROOF: f64 = 0.545   // half-width at the roof rail
+const Z_BELT: f64 = 0.715   // cab half-width at the beltline
+const Z_ROOF: f64 = 0.585   // half-width at the roof rail
 
 fn build_cab(mut out: [f32], mut s: Mesh) {
     for side in [-1.0f64, 1.0f64] {
@@ -278,9 +278,9 @@ fn build_cab(mut out: [f32], mut s: Mesh) {
             p(0.0, 0.0, sg), BODY_LIGHT)
         // 8) Simple round mirror on a short stalk, ahead of the A-pillar.
         s.ink = CHROME
-        box(mut out, mut s, p(X_COWL+0.055, Y_BELT+0.085, sg*(Z_BELT+0.030)), 0.020, 0.012, 0.030, CHROME)
-        ellipsoid(mut out, mut s, p(X_COWL+0.075, Y_BELT+0.105, sg*(Z_BELT+0.086)), 0.018, 0.042, 0.042, CHROME)
-        ellipsoid(mut out, mut s, p(X_COWL+0.086, Y_BELT+0.105, sg*(Z_BELT+0.098)), 0.004, 0.030, 0.030, GLASS)
+        box(mut out, mut s, p(X_COWL+0.055, Y_BELT+0.085, sg*(Z_BELT+0.022)), 0.020, 0.012, 0.022, CHROME)
+        ellipsoid(mut out, mut s, p(X_COWL+0.075, Y_BELT+0.105, sg*(Z_BELT+0.060)), 0.018, 0.042, 0.042, CHROME)
+        ellipsoid(mut out, mut s, p(X_COWL+0.086, Y_BELT+0.105, sg*(Z_BELT+0.072)), 0.004, 0.030, 0.030, GLASS)
     }
 
     // Roof: gently crowned in five strips, with a small rear overhang.
@@ -572,16 +572,6 @@ fn mir(a: P) -> P { p(a.x, a.y, -a.z) }
 // Helper: point on a circle in the YZ plane.
 fn circ(c: P, r: f64, ang: f64) -> P { p(c.x, c.y+r*std.f64.cos(ang), c.z+r*std.f64.sin(ang)) }
 namespace anadol_p2_3d
-test "cap sweep" {
-    provide { std.sys.Host } {
-        let cap = 250000u64
-        let data = Vec.filled<f32>(cap*10, 0.0)
-        let n = build(mut data)
-        std.sys.Stdio.eprintln("cap ${cap} n ${n}")
-        assert n > 0
-    }
-}
-namespace anadol_p2_3d
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Front fascia: trapezoidal chrome-trimmed grille with horizontal slats, two
@@ -589,11 +579,11 @@ namespace anadol_p2_3d
 // a simple chrome bumper, and the front number plate.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const GRILLE_X: f64 = 1.900
+const GRILLE_X: f64 = 1.960
 const GRILLE_Y0: f64 = 0.560
 const GRILLE_Y1: f64 = 0.800
-const GRILLE_ZT: f64 = 0.345      // half width at the top (trapezoid)
-const GRILLE_ZB: f64 = 0.300      // half width at the bottom
+const GRILLE_ZT: f64 = 0.360      // half width at the top (trapezoid)
+const GRILLE_ZB: f64 = 0.315      // half width at the bottom
 
 // Half width of the trapezoidal grille at height y.
 fn grille_w(y: f64) -> f64 {
@@ -649,8 +639,8 @@ fn build_grille(mut out: [f32], mut s: Mesh) {
 
 fn build_headlamps(mut out: [f32], mut s: Mesh) {
     for side in [-1.0f64, 1.0f64] {
-        let lz = side * 0.560
-        let cx = 1.940
+        let lz = side * 0.590
+        let cx = 2.010
         let cy = 0.742
         // Chrome bezel, matte bowl, clear lens, bright centre bulb shield.
         s.ink = CHROME
@@ -662,29 +652,29 @@ fn build_headlamps(mut out: [f32], mut s: Mesh) {
         s.ink = CHROME
         ellipsoid(mut out, mut s, p(cx+0.050, cy, lz), 0.010, 0.030, 0.030, CHROME)
         // Amber indicator under the lamp, outboard.
-        let sz = side * 0.610
+        let sz = side * 0.640
         s.ink = CHROME
-        ellipsoid(mut out, mut s, p(1.905, 0.560, sz), 0.030, 0.048, 0.048, CHROME)
+        ellipsoid(mut out, mut s, p(1.975, 0.560, sz), 0.030, 0.048, 0.048, CHROME)
         s.ink = LENS_AMBER
-        ellipsoid(mut out, mut s, p(1.921, 0.560, sz), 0.028, 0.038, 0.038, LENS_AMBER)
+        ellipsoid(mut out, mut s, p(1.991, 0.560, sz), 0.028, 0.038, 0.038, LENS_AMBER)
         // Small clear parking lamp beside the grille.
         s.ink = LENS_CLEAR
-        ellipsoid(mut out, mut s, p(1.960, 0.690, side*0.395), 0.016, 0.026, 0.026, LENS_CLEAR)
+        ellipsoid(mut out, mut s, p(2.030, 0.690, side*0.420), 0.016, 0.026, 0.026, LENS_CLEAR)
     }
 }
 
 fn build_front_bumper(mut out: [f32], mut s: Mesh) {
     // Simple chrome bumper: a bar with soft corners that wraps the nose.
-    let x: f64 = 1.925
+    let x: f64 = 1.995
     let y: f64 = 0.452
     for k in 0..16 {
         let t = k.to_f64() / 16.0
         let u = (k+1).to_f64() / 16.0
-        let z0 = -0.760 + 1.520 * t
-        let z1 = -0.760 + 1.520 * u
+        let z0 = -0.800 + 1.600 * t
+        let z1 = -0.800 + 1.600 * u
         // Corner sweep: pull the bar back behind the wheel-arch line.
-        let d0 = clamp01((std.f64.abs(z0) - 0.620) / 0.175)
-        let d1 = clamp01((std.f64.abs(z1) - 0.620) / 0.175)
+        let d0 = clamp01((std.f64.abs(z0) - 0.640) / 0.180)
+        let d1 = clamp01((std.f64.abs(z1) - 0.640) / 0.180)
         let x0 = x - 0.100 * d0 * d0
         let x1 = x - 0.100 * d1 * d1
         s.ink = CHROME
@@ -702,18 +692,18 @@ fn build_front_bumper(mut out: [f32], mut s: Mesh) {
     // Bumper overriders and bolts.
     for side in [-1.0f64, 1.0f64] {
         s.ink = CHROME
-        ellipsoid(mut out, mut s, p(1.942, 0.462, side*0.400), 0.028, 0.060, 0.036, CHROME)
+        ellipsoid(mut out, mut s, p(2.012, 0.462, side*0.420), 0.028, 0.060, 0.036, CHROME)
         s.ink = CHROME_DARK
-        ellipsoid(mut out, mut s, p(1.964, 0.462, side*0.400), 0.008, 0.038, 0.022, CHROME_DARK)
+        ellipsoid(mut out, mut s, p(2.034, 0.462, side*0.420), 0.008, 0.038, 0.022, CHROME_DARK)
     }
     // Front number plate on a small bracket under the grille.
     s.ink = PLATE
-    box(mut out, mut s, p(1.900, 0.560, 0.0), 0.010, 0.042, 0.180, PLATE)
+    box(mut out, mut s, p(1.975, 0.560, 0.0), 0.010, 0.042, 0.180, PLATE)
     s.ink = TRIM
-    box(mut out, mut s, p(1.910, 0.560, 0.0), 0.004, 0.034, 0.162, TRIM)
+    box(mut out, mut s, p(1.985, 0.560, 0.0), 0.004, 0.034, 0.162, TRIM)
     // A chrome strip across the bonnet's leading edge (grille top garnish).
     s.ink = CHROME
-    box(mut out, mut s, p(1.895, 0.826, 0.0), 0.014, 0.012, 0.520, CHROME)
+    box(mut out, mut s, p(1.960, 0.826, 0.0), 0.014, 0.012, 0.560, CHROME)
 }
 
 fn build_front(mut out: [f32], mut s: Mesh) {
@@ -749,7 +739,44 @@ pub fn build(mut out: [f32]) -> u64 {
 pub fn anadol_capacity() -> u32 { CAP_VERTICES.to_u32() }
 
 @export("anadol_version")
-pub fn anadol_version() -> u32 { 1 }
+pub fn anadol_version() -> u32 { 2 }
+
+// 1:1 metric QA: tyres rest on Y=0, wheelbase 2565 mm, no tyre pokes out of the
+// arch, track 1350 mm. Returns a bitmask of failed checks (0 = all good), which
+// the JS viewer and the tests read so a bad build cannot ship silently.
+@export("anadol_qa")
+pub fn anadol_qa(mut out: [f32]) -> u32 {
+    let n = build(mut out)
+    if n == 0 { return 1 }
+    let mask: u32 = 0
+    let ymin = 9.0
+    let xmin = 9.0
+    let xmax = -9.0
+    let zmin = 9.0
+    let zmax = -9.0
+    let ymax = -9.0
+    for i in 0..n {
+        let x = out[i*10].to_f64()
+        let y = out[i*10+1].to_f64()
+        let z = out[i*10+2].to_f64()
+        if y < ymin { ymin = y }
+        if y > ymax { ymax = y }
+        if x < xmin { xmin = x }
+        if x > xmax { xmax = x }
+        if z < zmin { zmin = z }
+        if z > zmax { zmax = z }
+    }
+    if ymin < -0.002 || ymin > 0.002 { mask |= 2 }            // tyre sinking / floating
+    if std.f64.abs((xmax - xmin) - 4.300) > 0.010 { mask |= 4 }  // length
+    if std.f64.abs((zmax - zmin) - 1.645) > 0.010 { mask |= 8 }  // width
+    if std.f64.abs((ymax - ymin) - 1.440) > 0.010 { mask |= 16 } // height
+    // Wheelbase check: the two tyre contact patches sit at AXLE_F / AXLE_R.
+    if std.f64.abs(AXLE_F - AXLE_R - 2.565) > 0.0005 { mask |= 32 }
+    // Track check: tyre outer faces at TRACK + WHEEL_W/2 = 0.7575 < arch lip.
+    if std.f64.abs(TRACK * 2.0 - 1.350) > 0.002 { mask |= 64 }
+    if TRACK + WHEEL_W*0.5 > half_width(Y_SILL) { mask |= 128 } // tyre out of the body
+    mask
+}
 
 // The caller allocates CAP_VERTICES*10 f32 and passes the buffer in. Returns
 // the VERTEX count (not triangles): the JS viewer uploads `count * 10` floats.
@@ -832,18 +859,19 @@ test "bounding box matches the compact 1970s pickup" {
         let height = ymax - ymin
         std.sys.Stdio.eprintln("bbox x ${xmin}..${xmax}  y ${ymin}..${ymax}  z ${zmin}..${zmax}")
         std.sys.Stdio.eprintln("length ${length} width ${width} height ${height}")
-        assert length > 3.75 && length < 4.10
-        assert width > 1.50 && width < 1.80
-        assert height > 1.40 && height < 1.56
-        assert ymin > -0.03 && ymin < 0.05
-        assert std.f64.abs(zmin + zmax) < 0.03
+        // Spec (mm): 4300 long, 1645 wide, 1440 tall; tyres on Y = 0.
+        assert std.f64.abs(length - 4.300) < 0.010
+        assert std.f64.abs(width - 1.645) < 0.010
+        assert std.f64.abs(height - 1.440) < 0.010
+        assert ymin > -0.002 && ymin < 0.002
+        assert std.f64.abs(zmin + zmax) < 0.002
     }
 }
 Package {
     name: "anadol_p2_3d"
     version: "0.1.0"
     entry: "anadol_p2_3d.main"
-    ffi: Ffi { symbols: ["anadol_model", "anadol_capacity", "anadol_version"] }
+    ffi: Ffi { symbols: ["anadol_model", "anadol_capacity", "anadol_version", "anadol_qa"] }
 }
 namespace anadol_p2_3d
 
@@ -876,38 +904,39 @@ const PLATE: Ink = Ink { r:0.82, g:0.83, b:0.78, m:0.20 }
 const FRAME: Ink = Ink { r:0.045, g:0.050, b:0.055, m:0.60 }
 
 // ── Overall proportions (metres) ─────────────────────────────────────────────
-const LENGTH: f64 = 3.90          // bumper to bumper
-const WIDTH: f64 = 1.60           // body flank to flank (wheels poke past)
-const HEIGHT: f64 = 1.50          // ground to roof crown
-const WHEELBASE: f64 = 2.54
-const TRACK: f64 = 0.660          // half track: wheel centre |z| (tyre outer face 0.735, tucked inside the 0.782 arch lip)
-const WHEEL_R: f64 = 0.315
-const WHEEL_W: f64 = 0.150
-const AXLE_F: f64 = 1.24          // front axle x
-const AXLE_R: f64 = -1.30         // rear axle x  (1.24 + 1.30 = 2.54)
+const LENGTH: f64 = 4.300         // bumper to bumper (4300 mm)
+const WIDTH: f64 = 1.645          // body flank to flank (1645 mm)
+const HEIGHT: f64 = 1.440         // ground to roof crown (1440 mm)
+const WHEELBASE: f64 = 2.565      // 2565 mm
+const TRACK: f64 = 0.675          // half track: wheel centre |z| (track 1350 mm)
+const WHEEL_R: f64 = 0.315        // 165/80 R13 rolling radius
+const WHEEL_W: f64 = 0.165        // 165 mm section width
+const AXLE_F: f64 = 1.2825        // front axle x
+const AXLE_R: f64 = -1.2825       // rear axle x  (2.565 m wheelbase)
+const GROUND_CLEARANCE: f64 = 0.180  // beneath the chassis rails
 
 // ── Body section line (Y) ────────────────────────────────────────────────────
 const Y_SILL: f64 = 0.33          // bottom of the body shell
-const Y_BELT: f64 = 0.86          // beltline / top of the doors
-const Y_BED_RAIL: f64 = 0.98      // cargo bed side wall top
-const Y_ROOF: f64 = 1.48          // roof crown
-const X_COWL: f64 = 0.86          // base of windscreen
-const X_NOSE: f64 = 1.90          // front panel (grille) plane
-const X_TAIL: f64 = -1.90         // tailgate plane
-const X_CAB_REAR: f64 = -0.62     // rear wall of the cab (bed starts here)
+const Y_BELT: f64 = 0.860         // beltline / top of the doors
+const Y_BED_RAIL: f64 = 0.980     // cargo bed side wall top
+const Y_ROOF: f64 = 1.440         // roof crown (= overall height)
+const X_COWL: f64 = 0.860         // base of windscreen
+const X_NOSE: f64 = 1.975         // front panel (grille) plane
+const X_TAIL: f64 = -1.975        // tailgate plane
+const X_CAB_REAR: f64 = -0.620    // rear wall of the cab (bed starts here)
 
 // Half-width of the body at a given height: flat flanks with a rolled shoulder
 // and a slight tuck-under below the sill line.
 fn half_width(y: f64) -> f64 {
     let shoulder = smooth((y - 0.78) / 0.10) * 0.035
     let tuck = smooth((0.55 - y) / 0.26) * 0.035
-    0.770 - shoulder - tuck
+    0.8225 - shoulder - tuck
 }
 // Plan view rounding of the nose and tail corners.
 fn end_pull(x: f64) -> f64 {
-    let n = clamp01((x - 1.52) / 0.43)
-    let t = clamp01((-1.52 - x) / 0.43)
-    0.10 * (n*n*n) + 0.10 * (t*t*t)
+    let n = clamp01((x - 1.600) / 0.420)
+    let t = clamp01((-1.600 - x) / 0.420)
+    0.100 * (n*n*n) + 0.100 * (t*t*t)
 }
 // Radius of the wheel-arch opening (cut in the flank) for a given x: returns
 // the y at which the flank must start, or the null threshold when outside.
@@ -931,8 +960,8 @@ namespace anadol_p2_3d
 // strip list is generated once so the two sides stay exact mirrors.
 fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
     let n: u64 = 96
-    let x0: f64 = -1.985
-    let x1: f64 = 1.975
+    let x0: f64 = -2.050
+    let x1: f64 = 2.060
     for k in 0..n {
         let xa = x0 + (x1-x0) * k.to_f64() / n.to_f64()
         let xb = x0 + (x1-x0) * (k+1).to_f64() / n.to_f64()
@@ -973,10 +1002,10 @@ fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
         for k in 0..26 {
             let a = k.to_f64() / 26.0 * 3.141592653589793
             let b = (k+1).to_f64() / 26.0 * 3.141592653589793
-            let p0 = p(axle + 0.365*std.f64.cos(a), 0.315 + 0.365*std.f64.sin(a), side*0.760)
-            let p1 = p(axle + 0.365*std.f64.cos(b), 0.315 + 0.365*std.f64.sin(b), side*0.760)
-            let p2 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.760)
-            let p3 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.760)
+            let p0 = p(axle + 0.365*std.f64.cos(a), 0.315 + 0.365*std.f64.sin(a), side*0.800)
+            let p1 = p(axle + 0.365*std.f64.cos(b), 0.315 + 0.365*std.f64.sin(b), side*0.800)
+            let p2 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.800)
+            let p3 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.800)
             s.ink = BODY_LIGHT
             if side > 0.0 { face_out(mut out, mut s, p0, p1, p2, p3, p(0.0,0.0,side), BODY_LIGHT) }
             else { face_out(mut out, mut s, p1, p0, p3, p2, p(0.0,0.0,side), BODY_LIGHT) }
@@ -989,15 +1018,15 @@ fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
 fn build_front_apron(mut out: [f32], mut s: Mesh) {
     // Lower valance below the grille (a shallow box closing the nose).
     s.ink = BODY
-    box(mut out, mut s, p(1.905, 0.42, 0.0), 0.085, 0.10, 0.735, BODY)
+    box(mut out, mut s, p(1.940, 0.420, 0.0), 0.085, 0.100, 0.800, BODY)
     // Panel from the grille bottom up to the bonnet leading edge.
-    face_out(mut out, mut s, p(1.985,0.52,-0.76), p(1.985,0.80,-0.76), p(1.985,0.80,0.76), p(1.985,0.52,0.76), p(1.0,0.0,0.0), BODY)
+    face_out(mut out, mut s, p(2.060,0.52,-0.800), p(2.060,0.80,-0.800), p(2.060,0.80,0.800), p(2.060,0.52,0.800), p(1.0,0.0,0.0), BODY)
     // Rounded corners: four corner fillets between the nose and the flanks.
     for side in [-1.0f64, 1.0f64] {
         s.ink = BODY
         face_out(mut out, mut s,
-            p(1.99, 0.52, side*0.760), p(1.99, 0.80, side*0.760),
-            p(1.905, 0.80, side*0.760), p(1.905, 0.52, side*0.760),
+            p(2.064, 0.52, side*0.800), p(2.064, 0.80, side*0.800),
+            p(1.975, 0.80, side*0.787), p(1.975, 0.52, side*0.787),
             p(0.72, 0.0, side*0.69), BODY)
     }
 }
@@ -1083,17 +1112,17 @@ fn hood_slope(x: f64) -> f64 {
 // Half-width of the bonnet at x (narrows towards the nose).
 fn hood_half(x: f64) -> f64 {
     let t = clamp01((x - X_COWL) / (X_NOSE - X_COWL))
-    0.700 - 0.055 * t*t
+    0.760 - 0.055 * t*t
 }
 
 // Floor pan + sills: closes the underside and gives the body a solid bottom.
 fn build_underbody(mut out: [f32], mut s: Mesh) {
     s.ink = TRIM
-    face_out(mut out, mut s, p(-2.00, 0.325, -0.700), p(2.00, 0.325, -0.700), p(2.00, 0.325, 0.700), p(-2.00, 0.325, 0.700), p(0.0,-1.0,0.0), TRIM)
+    face_out(mut out, mut s, p(-2.070, 0.325, -0.790), p(2.070, 0.325, -0.790), p(2.070, 0.325, 0.790), p(-2.070, 0.325, 0.790), p(0.0,-1.0,0.0), TRIM)
     // Sills: painted rocker panels under the doors, between the arches.
     for side in [-1.0f64, 1.0f64] {
         s.ink = BODY_DARK
-        box(mut out, mut s, p(0.0, 0.352, side*0.762), 0.760, 0.030, 0.020, BODY_DARK)
+        box(mut out, mut s, p(0.0, 0.352, side*0.800), 0.800, 0.030, 0.020, BODY_DARK)
     }
 }
 
@@ -1214,9 +1243,9 @@ fn build_chassis(mut out: [f32], mut s: Mesh) {
     s.ink = FRAME
     // Two long chassis rails and four cross members.
     for side in [-1.0f64, 1.0f64] {
-        box(mut out, mut s, p(0.0, 0.290, side*0.360), 1.700, 0.050, 0.045, FRAME)
+        box(mut out, mut s, p(0.0, 0.290, side*0.360), 1.900, 0.050, 0.045, FRAME)
     }
-    for x in [1.150f64, 0.500, -0.450, -1.100] {
+    for x in [1.200f64, 0.500, -0.450, -1.150] {
         box(mut out, mut s, p(x, 0.290, 0.0), 0.040, 0.035, 0.360, FRAME)
     }
     // Rear spring/shock stubs and a simple spare-wheel pan, kept low and dark.
@@ -1229,11 +1258,11 @@ fn build_chassis(mut out: [f32], mut s: Mesh) {
 fn build_rear_bumpers(mut out: [f32], mut s: Mesh) {
     for side in [-1.0f64, 1.0f64] {
         s.ink = CHROME
-        box(mut out, mut s, p(BED_X0-0.040, 0.470, side*0.470), 0.032, 0.045, 0.185, CHROME)
+        box(mut out, mut s, p(BED_X0-0.040, 0.470, side*0.510), 0.032, 0.045, 0.200, CHROME)
         s.ink = CHROME_DARK
-        box(mut out, mut s, p(BED_X0-0.075, 0.470, side*0.470), 0.008, 0.030, 0.150, CHROME_DARK)
+        box(mut out, mut s, p(BED_X0-0.075, 0.470, side*0.510), 0.008, 0.030, 0.160, CHROME_DARK)
         // Bracket back to the bed floor.
         s.ink = FRAME
-        box(mut out, mut s, p(BED_X0-0.015, 0.420, side*0.470), 0.028, 0.045, 0.045, FRAME)
+        box(mut out, mut s, p(BED_X0-0.015, 0.420, side*0.510), 0.028, 0.045, 0.045, FRAME)
     }
 }
