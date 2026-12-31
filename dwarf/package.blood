@@ -2,5 +2,5 @@ Package {
     name: "dwarf"
     version: "0.1.0"
     entry: "dwarf.main"
-    ffi: Ffi { symbols: ["dwarf_model", "dwarf_capacity", "dwarf_version"] }
+    ffi: Ffi { symbols: ["dwarf_model", "dwarf_pose", "dwarf_capacity", "dwarf_version"] }
 }
