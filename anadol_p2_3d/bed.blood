@@ -120,11 +120,13 @@ fn build_cargo_bed(mut out: [f32], mut s: Mesh) {
     // Taillights: small vertical rectangles in the rear corners.
     for side in [-1.0f64, 1.0f64] {
         s.ink = TRIM
-        box(mut out, mut s, p(BED_X0-0.004, 0.700, side*0.730), 0.020, 0.090, 0.042, TRIM)
+        box(mut out, mut s, p(BED_X0-0.004, 0.700, side*0.730), 0.018, 0.095, 0.052, TRIM)
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(BED_X0-0.012, 0.742, side*0.730), 0.012, 0.050, 0.050, CHROME)
         s.ink = LENS_RED
-        box(mut out, mut s, p(BED_X0-0.010, 0.738, side*0.730), 0.010, 0.048, 0.034, LENS_RED)
+        ellipsoid(mut out, mut s, p(BED_X0-0.020, 0.742, side*0.730), 0.010, 0.042, 0.042, LENS_RED)
         s.ink = LENS_AMBER
-        box(mut out, mut s, p(BED_X0-0.010, 0.660, side*0.730), 0.010, 0.026, 0.034, LENS_AMBER)
+        ellipsoid(mut out, mut s, p(BED_X0-0.016, 0.662, side*0.730), 0.010, 0.030, 0.030, LENS_AMBER)
     }
     // Number plate on the tailgate, low centre-left.
     s.ink = PLATE
