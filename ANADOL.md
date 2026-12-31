@@ -1,21 +1,28 @@
-# Anadol P2 / Otosan 500 pickup — Blood study
+# Anadol P2 / Otosan 500 pickup — Blood model v3
 
-Model reference: three user photos, including blue front-three-quarter, bronze-green side and dark-blue/silver rear views. Also searched the internet as requested. Results clarified that **Anadol P2 / Otosan 500 is a single-cab pickup**, not a sedan (`https://anadolturkey.com/web/en/models/p2.html`, `https://auta5p.eu/lang/en/katalog/auto.php?idf=Anadol-Pikap-P2-500-655`). Early 1971–75 P2: round headlamps, metallic grille, one chrome front bumper, single wide door per side, flat-roofed small cab, ribbed cargo bed and a drop tailgate. Later SL had rectangular lights and different grille; **this is an early-square, round-lamp interpretation**.
+Single-cab early 1970s Otosan 500 / P2 pickup interpretation, rebuilt from scratch. The preceding v2 viewer was rejected for body seams and wrong proportions; **do not reuse its geometry source as a starting point**. This rebuild lives in `anadol-p2-rebuild` on `task/anadol-p2-rebuild`, based on `task/anadol-p2` at 887522b.
 
-The car mesh is entirely generated in Blood (`anadol/geometry.blood`, `body.blood`, `grille.blood`, `cab.blood`, `bed.blood`, `bedwall.blood`, `main.blood`). `main.blood` is a composition entry only. The source pages, screen photos and user references are not used as decals/textures. Model assets are generated surfaces in a single triangle stream: non-indexed, 10 f32/vertex (xyz, normal xyz, linear RGB, material id). `WebAssembly` exports model, capacity and version. `Three.js` is presentation/camera/input/lighting only. Page floor is presentation, not mesh.
+Sources/context: supplied user photographs of early pickups (blue, green/brown, rear three-quarter), internet lookup `https://anadolturkey.com/web/en/models/p2.html` (single-cab fiberglass cab + steel box; 1971–75 round lamps and chrome bumper; later SL rectangular lamps), and `https://auta5p.eu/lang/en/katalog/auto.php?idf=Anadol-Pikap-P2-500-655` (1972 pickup dimensions: 4300 mm, 1645 mm, 1440 mm pickup height, 2565 mm wheelbase). This is stylised code sculpture, not a scan, blueprint-accurate replica, or mechanics model. Blue is the hero colour; no photographic texture decals are used.
 
-The geometry is a **stylised, programmatically coded approximation**, not a scan or exact CAD/manufacturer blueprint. It uses the pickup's real general dimensions as a guide: 4.30 m length, 1.645 m width, 1.44 m height, 2.565 m wheelbase. `bounds` includes wheels, small overhangs and threshold. It does not model internal mechanical parts, an openable door, a separate animated tailgate, or real operator instrumentation. Tailgate is closed; the cargo wood floor and wheel boxes show the load surface. Chrome, paints, rubber, glazing, wood, lamps are surface IDs and not full PBR texture maps.
+## How it is built
 
-`blood check`, native tests and `blood lint` pass. Real WASM geometry has 587,256 vertices / 195,752 triangles, version 2. No texture or source image is needed at runtime. The build and local preview use a single mesh; screenshot QA from this Linux VPS uses CPU WebGL. The page disables shadows/reduces pixel ratio there and has an FPS indicator. Desktop and phone layouts are responsive; auto-rotate, front/side/rear, wireframe and zoom expose the model.
+All mesh/geometry generation is Blood (`anadol/lib.blood`, `body.blood`, `cab.blood`, `wheels.blood`, `front.blood`, `cargo.blood`, `main.blood`). 10 f32 per triangle vertex: position xyz, normal xyz, linear RGB, surface kind. No runtime texture/image needed. Blood exports `anadol_model`, `anadol_capacity`, and `anadol_version` (3). Three.js (vendored locally) only handles camera/zoom/front/side/rear/wireframe/auto-rotate, scene setup, lights, and final presentation.
 
-Final public page: https://basketball.13-140-153-128.sslip.io/anadol.html (not just the preview directory). Do not alter dwarf or basketball files. Rebuild using the Blood command in `README.md`/this file after source edits:
+Geometry scope: separate lofted side flanks with real wheel openings, crowned bonnet, chromed front grille + two round lamps + amber indicators, single chrome front bumper, one wide side door each side, rounded roof and A/B pillars, shallow wraparound front screen, closed rear wall with rear screen, roof drip rails, side mirror, door handles, vertical door seams, open cargo box with inner walls, raised bed sides, wood slat floor and wheel boxes, closed drop gate with chrome hinges/ribs, red/amber tail lamps, no rear bumper (authentic early P2), 4 detailed cylindrical tyres/rims. Fine chrome parts use small ellipsoids. No photographic planes.
+
+**Chosen presentation:** v3 has `100,974` triangles / `302,922` vertices in actual WASM output, up from 195k in earlier v2. The new body avoids the disconnected stretched cars/overlaps that broke the prior attempt. There is an observed offset in model bounds (x -2.78 vs intended front +2.2, y -0.33; wheels/arches were later tuned). On the final views, the cab reads as an upright single-cab pickup and the cargo bed is a separate box; there are remaining cosmetic flaws (some cab-side surface overlap, cab too tall relative to a true P2, simplified mirror/wheel details). Do not claim this is finished museum quality. It is a better, usable stylized pickup model; no open door/tailgate animation, no interior, no exact mechanics.
+
+Native tests (`blood check`, `blood test`, `blood lint` = 0 findings) pass. The browser loads only versioned JS/CSS/WASM URLs. Build commands:
 
 ```sh
 cd anadol
+blood check
 blood test
 blood lint
 blood build anadol --target wasm32-unknown-unknown --emit cdylib -o ../web/anadol.wasm
 cp main.blood ../web/anadol-source.blood
 ```
 
-Published files: `anadol.html`, `anadol.css`, `anadol.js`, `anadol.wasm`, `anadol-source.blood` and shared local `vendor/three.module.js`. Earlier draft snapshot is stored under `/root/anadol-deploy-backups/`.
+Expected metadata verified in Playwright at desktop: `anadolDebug.version=3`, `triangles=100974`, `vertices=302922`, `error=''`, `rotate` changes yaw and browser reports zero page errors. Linux VPS browser screenshots use CPU WebGL (SwiftShader), so no claim about hardware-GPU frame rate.
+
+Published: https://basketball.13-140-153-128.sslip.io/anadol.html. Files: `anadol.html`, `anadol.css`, `anadol.js`, `anadol.wasm`, `anadol-source.blood`; shared `vendor/three.module.js` already present. No dwarf/basketball files modified. Backup of prior viewer resides in `/root/anadol-deploy-backups/`.

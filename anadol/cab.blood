@@ -1,154 +1,109 @@
-namespace anadol
+namespace p2model
 
-// Stamped wheel arch, round vintage wheel centers and single cab panels for
-// the P2 pickup. Doors end at the bed, there is no rear quarter glass.
-fn arc(mut out: [f32],mut m: Mesh,c: P,r: f64,start: f64,end: f64,z0: f64,z1: f64,width: f64,n: u64,color: Paint) {
-    for k in 0..n {
-        let a=start+(end-start)*k.to_f64()/n.to_f64()
-        let b=start+(end-start)*(k+1).to_f64()/n.to_f64()
-        let ra=r-width
-        let n0=unit(p(0.0,std.f64.cos(a),std.f64.sin(a)))
-        let a0=p(c.x+std.f64.sin(a)*r,c.y+std.f64.cos(a)*r,z0)
-        let b0=p(c.x+std.f64.sin(b)*r,c.y+std.f64.cos(b)*r,z0)
-        let b1=p(c.x+std.f64.sin(b)*ra,c.y+std.f64.cos(b)*ra,z1)
-        let a1=p(c.x+std.f64.sin(a)*ra,c.y+std.f64.cos(a)*ra,z1)
-        panel(mut out,mut m,a0,b0,b1,a1,n0,color)
-    }
-}
-fn wheel_p2(mut out: [f32],mut m: Mesh,c: P) {
-    let radius=0.326
-    let width=0.103
-    m.part=0
-    ellipsoid(mut out,mut m,c,width,radius,radius)
+// Upright single-cab glasshouse, single large door per side, roof and pillars.
+// Clear separation of flat panel surfaces: no glass-on-metal coplanar z-fight.
+
+const CAB_BLUE: Ink = Ink { r:0.052, g:0.27, b:0.50, m:0.48 }
+const PURPLE: Ink = Ink { r:0.032, g:0.22, b:0.43, m:0.48 }
+const INKSEAL: Ink = Ink { r:0.01, g:0.015, b:0.017, m:0.02 }
+
+fn cab_shell(mut out: [f32],mut s: Mesh) {
+    // Side aperture runs from A-pillar front to B-pillar rear. Body-coloured
+    // pillars stand outboard of the raked, recessed single window.
     for side in [-1.0f64,1.0f64] {
-        m.part=1
-        ellipsoid(mut out,mut m,p(c.x+side*0.10,c.y,c.z),0.019,0.194,0.194,1.5707963267948966)
-        m.part=2
-        for k in 0..16 {
-            let a=k.to_f64()/16.0*6.283185307179586
-            ellipsoid(mut out,mut m,p(c.x+side*0.114,c.y+0.214*std.f64.cos(a),c.z+0.214*std.f64.sin(a)),0.014,0.024,0.024)
-        }
-        m.part=1
-        ellipsoid(mut out,mut m,p(c.x+side*0.12,c.y,c.z),0.011,0.071,0.071,1.5707963267948966)
-        m.part=0
-        ellipsoid(mut out,mut m,p(c.x+side*0.132,c.y,c.z),0.009,0.020,0.020,1.5707963267948966)
-        m.part=1
-        for k in 0..4 {
-            let a=k.to_f64()/4.0*6.283185307179586+0.35
-            ellipsoid(mut out,mut m,p(c.x+side*0.125,c.y+0.111*std.f64.cos(a),c.z+0.111*std.f64.sin(a)),0.009,0.026,0.026)
-        }
+        let zz=side*0.593
+        // Main door surround panel: pale highlight along the upper body line.
+        s.ink=CAB_BLUE
+        face(mut out,mut s,p(0.837,0.916,zz),p(0.837,1.020,zz),p(-0.792,1.020,side*0.655),p(-0.792,0.916,side*0.655),p(0.0,0.0,side),CAB_BLUE)
+        // Front A pillar slants backwards to the roof.
+        face(mut out,mut s,p(0.837,1.017,side*0.662),p(0.582,1.415,side*0.589),p(0.688,1.415,side*0.589),p(0.922,1.017,side*0.662),p(0.0,0.1,side),CAB_BLUE)
+        // Rear B pillar vertical just behind the door.
+        face(mut out,mut s,p(-0.794,1.017,side*0.658),p(-0.794,1.415,side*0.578),p(-0.679,1.415,side*0.578),p(-0.679,1.017,side*0.658),p(0.0,0.0,side),CAB_BLUE)
+        // Roof rail above the door. The dark strip is the rubber window seal.
+        face(mut out,mut s,p(0.682,1.395,side*0.583),p(0.682,1.419,side*0.573),p(-0.678,1.419,side*0.573),p(-0.678,1.395,side*0.583),p(0.0,1.0,side),CAB_BLUE)
+        // Bottom light metal door sill.
+        face(mut out,mut s,p(0.733,1.011,side*0.66),p(-0.712,1.011,side*0.655),p(-0.712,1.023,side*0.655),p(0.733,1.023,side*0.66),p(0.0,0.0,side),STEEL)
+        // Glass is built from interior points so the perimeter remains painted.
+        let fb=p(0.772,1.049,side*0.638)
+        let ft=p(0.603,1.379,side*0.584)
+        let rt=p(-0.655,1.379,side*0.576)
+        let rb=p(-0.655,1.049,side*0.637)
+        s.ink=GLASS
+        face(mut out,mut s,fb,ft,rt,rb,p(0.0,0.0,side),GLASS)
+        // Corner small radii faked only by seals at the four corners.
+        s.ink=INKSEAL
+        face(mut out,mut s,p(0.749,1.052,side*0.642),p(0.791,1.036,side*0.658),p(0.771,1.066,side*0.642),p(0.750,1.061,side*0.642),p(0.0,0.0,side),INKSEAL)
+        face(mut out,mut s,p(0.762,1.023,side*0.66),p(0.752,1.068,side*0.641),p(0.755,1.070,side*0.641),p(0.763,1.023,side*0.66),p(0.0,0.0,side),STEEL)
+        // Trim between the tire arch and the beltline: pressed bright spear.
+        s.ink=STEEL
+        face(mut out,mut s,p(0.886,0.898,side*0.722),p(0.887,0.908,side*0.722),p(-0.703,0.906,side*0.721),p(-0.704,0.896,side*0.721),p(0.0,0.1,side),STEEL)
+        // Single door handle, rounded, positioned towards the rear of the door.
+        ball(mut out,mut s,p(-0.548,0.908,side*0.712),0.071,0.022,0.030,STEEL)
+        s.ink=DARKSTEEL
+        ball(mut out,mut s,p(-0.585,0.907,side*0.737),0.016,0.017,0.010,DARKSTEEL)
+        // Delicate mirror stalk and small rectangular head, set at the A-pillar.
+        s.ink=STEEL
+        cuboid(mut out,mut s,p(0.682,0.964,side*0.657),0.046,0.012,0.018,STEEL)
+        s.ink=CAB_BLUE
+        ball(mut out,mut s,p(0.694,0.978,side*0.737),0.045,0.061,0.026,CAB_BLUE)
+        s.ink=STEEL
+        face(mut out,mut s,p(0.705,1.014,side*0.764),p(0.705,0.946,side*0.764),p(0.739,0.946,side*0.764),p(0.739,1.014,side*0.764),p(0.0,0.0,side),STEEL)
     }
-}
-fn fenders(mut out: [f32],mut m: Mesh) {
-    let _chrome=paint(0.60,0.66,0.66,1.0)
-    let black=paint(0.018,0.023,0.022,0.0)
+    // Rounded roof (single thickness, ribs at both side rails). "Convertible"
+    // suggestion in earlier draft is replaced by robust closed saloon roof.
+    s.ink=ROOF_BLUE
+    face(mut out,mut s,p(0.648,1.438,-0.572),p(0.648,1.438,0.572),p(-0.693,1.438,0.572),p(-0.693,1.438,-0.572),p(0.0,1.0,0.0),ROOF_BLUE)
+    // Rolled shoulders around roof perimeter: 4 beams instead of an ellipsoid.
     for side in [-1.0f64,1.0f64] {
-        m.part=7
-        arc(mut out,mut m,p(1.294,0.326,0.0),0.405,0.16,2.981592653589793,side*0.625,side*0.704,0.028,22,_chrome)
-        m.part=7
-        arc(mut out,mut m,p(-1.271,0.326,0.0),0.405,0.16,2.981592653589793,side*0.624,side*0.694,0.027,22,_chrome)
-        m.part=7
-        ellipsoid(mut out,mut m,p(1.294,0.717,side*0.676),0.398,0.028,0.055)
-        ellipsoid(mut out,mut m,p(-1.271,0.717,side*0.668),0.400,0.028,0.051)
-        m.part=2
-        ellipsoid(mut out,mut m,p(0.015,0.608,side*0.761),1.963,0.009,0.009)
-        ellipsoid(mut out,mut m,p(0.016,0.402,side*0.764),0.74,0.008,0.007)
-        // Bright pressed door opening at rear of the single huge door, close to bed.
-        m.part=1
-        ellipsoid(mut out,mut m,p(0.781,0.581,side*0.760),0.004,0.290,0.004)
-        ellipsoid(mut out,mut m,p(-0.650,0.598,side*0.760),0.004,0.290,0.004)
-        m.part=2
-        ellipsoid(mut out,mut m,p(-0.449,0.850,side*0.758),0.065,0.022,0.015)
-        m.part=0
-        ellipsoid(mut out,mut m,p(-0.481,0.849,side*0.772),0.016,0.018,0.006)
-        // Simple black stalk mirror; rounded rectangular chrome-backed housing.
-        m.part=2
-        ellipsoid(mut out,mut m,p(0.635,0.871,side*0.652),0.050,0.011,0.010)
-        m.part=7
-        ellipsoid(mut out,mut m,p(0.69,0.958,side*0.794),0.055,0.060,0.025)
-        m.part=2
-        ellipsoid(mut out,mut m,p(0.69,0.958,side*0.815),0.043,0.046,0.008)
-        m.part=0
-        wheel_p2(mut out,mut m,p(1.294,0.326,side*0.638))
-        wheel_p2(mut out,mut m,p(-1.271,0.326,side*0.623))
+        s.ink=ROOF_BLUE
+        face(mut out,mut s,p(0.652,1.397,side*0.573),p(0.570,1.438,side*0.486),p(-0.611,1.438,side*0.486),p(-0.697,1.397,side*0.573),p(0.0,0.6,side),ROOF_BLUE)
+        s.ink=STEEL
+        cuboid(mut out,mut s,p(-0.018,1.412,side*0.573),0.690,0.007,0.007,STEEL)
     }
-    let _=black
-}
-// Upright single cab roof and one big side window per side. The body behind
-// it is open-topped pickup bed, not a two-window sedan cabin.
-fn glasshouse(mut out: [f32],mut m: Mesh) {
-    let glass=paint(0.018,0.066,0.077,0.85)
-    let _seal=paint(0.013,0.018,0.019,0.09)
-    let _chrome=paint(0.65,0.69,0.70,1.0)
-    m.part=7
-    // Roof, rounded shoulder rails, and two downward-sloping front windshield
-    // and rear panels. Side panels carry the single broad window and A pillar.
-    panel(mut out,mut m,p(0.608,1.441,-0.558),p(0.608,1.441,0.558),p(-0.742,1.441,0.558),p(-0.742,1.441,-0.558),p(0.0,1.0,0.0),paint(0.046,0.248,0.53,0.55))
+    // Windscreen. Frame sides painted, glass sits behind the plane of pillars.
+    // Sweep is divided into 8 rows so top/bottom curvature remains controlled.
+    for k in 0..8 {
+        let t=k.to_f64()/8.0
+        let u=(k+1).to_f64()/8.0
+        let y0=1.017+0.376*t
+        let y1=1.017+0.376*u
+        let x0=0.815-0.208*t
+        let x1=0.815-0.208*u
+        let w0=0.637-0.058*t
+        let w1=0.637-0.058*u
+        let a=p(x0,y0,-w0)
+        let b=p(x0,y0,w0)
+        let c=p(x1,y1,w1)
+        let d=p(x1,y1,-w1)
+        s.ink=GLASS
+        quad(mut out,mut s,a,b,c,d)
+        // Black rubber upper/lower gaskets, narrow, sitting on the panel edges.
+        s.ink=INKSEAL
+        let na=unit(p(1.0,0.45,0.0))
+        vertex(mut out,mut s,p(x0+0.006,y0,w0),na)
+        vertex(mut out,mut s,p(x0+0.006,y0,-w0),na)
+        vertex(mut out,mut s,p(x0+0.032,y0+0.017,-w0+0.005),na)
+        vertex(mut out,mut s,p(x0+0.006,y0,w0),na)
+        vertex(mut out,mut s,p(x0+0.032,y0+0.017,-w0+0.005),na)
+        vertex(mut out,mut s,p(x0+0.032,y0+0.017,w0-0.005),na)
+    }
+    // A thin white surround just outboard of front glass rectangle, not texture.
+    s.ink=STEEL
+    cuboid(mut out,mut s,p(0.605,1.415,0.0),0.010,0.011,0.474,STEEL)
+    cuboid(mut out,mut s,p(0.835,1.017,0.0),0.021,0.009,0.662,STEEL)
+    // Flat rear wall of the cab. This is what you see behind the load box.
+    s.ink=PURPLE
+    face(mut out,mut s,p(-0.803,0.902,0.680),p(-0.803,0.902,-0.680),p(-0.803,1.393,-0.616),p(-0.803,1.393,0.616),p(-1.0,0.0,0.0),PURPLE)
+    // Rear screen, small trapezoid, set in rear wall directly above the bed.
+    s.ink=GLASS
+    face(mut out,mut s,p(-0.811,1.044,-0.545),p(-0.811,1.044,0.545),p(-0.811,1.357,0.496),p(-0.811,1.357,-0.496),p(-1.0,0.0,0.0),GLASS)
+    s.ink=INKSEAL
+    cuboid(mut out,mut s,p(-0.818,1.357,0.0),0.008,0.011,0.498,INKSEAL)
+    cuboid(mut out,mut s,p(-0.818,1.044,0.0),0.008,0.011,0.554,INKSEAL)
+    // Side doors' vertical painted seams, very thin lines on the metal flank.
     for side in [-1.0f64,1.0f64] {
-        m.part=7
-        panel(mut out,mut m,p(0.608,1.392,side*0.598),p(0.608,1.442,side*0.56),p(-0.742,1.442,side*0.56),p(-0.742,1.392,side*0.598),p(0.0,0.7,side),paint(0.045,0.243,0.526,0.54))
-        m.part=2
-        ellipsoid(mut out,mut m,p(-0.068,1.423,side*0.594),0.681,0.009,0.010)
+        s.ink=PURPLE
+        face(mut out,mut s,p(0.916,0.389,side*0.723),p(0.920,0.389,side*0.723),p(0.861,0.902,side*0.716),p(0.855,0.902,side*0.716),p(0.0,0.0,side),PURPLE)
+        face(mut out,mut s,p(-0.704,0.388,side*0.723),p(-0.700,0.388,side*0.723),p(-0.782,0.902,side*0.715),p(-0.788,0.902,side*0.715),p(0.0,0.0,side),PURPLE)
     }
-    // Windscreen and backlight are slightly raked and convex in plan.
-    for end in [1.0f64,-1.0f64] {
-        for k in 0..6 {
-            let t=k.to_f64()/6.0
-            let u=(k+1).to_f64()/6.0
-            let y0=0.887+0.543*t
-            let y1=0.887+0.543*u
-            let x0=end*(0.616-0.156*t)
-            let x1=end*(0.616-0.156*u)
-            let w0=0.598-0.056*t
-            let w1=0.598-0.056*u
-            let bow=0.026*end
-            for i in 0..14 {
-                let a=(i.to_f64()/14.0-0.5)*2.0
-                let b=((i+1).to_f64()/14.0-0.5)*2.0
-                let a0=p(x0+bow*(1.0-a*a),y0,w0*a)
-                let a1=p(x1+bow*(1.0-a*a),y1,w1*a)
-                let b0=p(x0+bow*(1.0-b*b),y0,w0*b)
-                let b1=p(x1+bow*(1.0-b*b),y1,w1*b)
-                let nn=unit(p(end,0.32,0.0))
-                m.part=if k==0 || k==5 { 8 } else { 6 }
-                if end>0.0 {
-                    panel(mut out,mut m,a0,b0,b1,a1,nn,glass)
-                } else {
-                    panel(mut out,mut m,a0,a1,b1,b0,nn,glass)
-                }
-            }
-            // Thin painted door frame below each edge of the windscreen.
-            for side in [-1.0f64,1.0f64] {
-                m.part=7
-                panel(mut out,mut m,p(x0,y0,side*w0),p(x1,y1,side*w1),p(x1,y1+0.036,side*w1),p(x0,y0+0.036,side*w0),p(0.0,1.0,side),paint(0.045,0.245,0.525,0.53))
-            }
-        }
-    }
-}
-fn cab_sides(mut out: [f32],mut m: Mesh) {
-    let glass=paint(0.022,0.077,0.085,0.82)
-    let _seal=paint(0.015,0.021,0.021,0.06)
-    let _chrome=paint(0.65,0.69,0.70,1.0)
-    for side in [-1.0f64,1.0f64] {
-        let fb=p(0.787,0.925,side*0.640)
-        let ft=p(0.618,1.377,side*0.533)
-        let rt=p(-0.727,1.377,side*0.533)
-        let rb=p(-0.727,0.925,side*0.641)
-        m.part=8
-        panel(mut out,mut m,add(fb,mul(p(0.0,0.0,side),0.010)),add(ft,mul(p(0.0,0.0,side),0.006)),add(rt,mul(p(0.0,0.0,side),0.006)),add(rb,mul(p(0.0,0.0,side),0.010)),p(0.0,0.0,side),_seal)
-        m.part=6
-        panel(mut out,mut m,add(fb,mul(p(0.0,0.0,side),0.014)),add(ft,mul(p(0.0,0.0,side),0.010)),add(rt,mul(p(0.0,0.0,side),0.010)),add(rb,mul(p(0.0,0.0,side),0.014)),p(0.0,0.0,side),glass)
-        m.part=7
-        panel(mut out,mut m,p(0.618,0.925,side*0.649),p(0.618,1.394,side*0.542),p(0.702,1.394,side*0.542),p(0.702,0.925,side*0.649),p(0.0,0.0,side),paint(0.042,0.246,0.525,0.51))
-        panel(mut out,mut m,p(-0.704,0.925,side*0.647),p(-0.704,1.394,side*0.537),p(-0.814,1.394,side*0.537),p(-0.814,0.925,side*0.647),p(0.0,0.0,side),paint(0.042,0.246,0.525,0.51))
-        // The cab back is a flat vertical panel, immediately above the headboard.
-        m.part=7
-        panel(mut out,mut m,p(-0.813,0.902,side*0.631),p(-0.813,1.392,side*0.604),p(-0.813,0.703,side*0.668),p(-0.813,0.701,side*0.668),p(0.0,0.0,side),paint(0.043,0.249,0.528,0.53))
-        m.part=2
-        ellipsoid(mut out,mut m,p(-0.729,0.939,side*0.658),0.055,0.013,0.008)
-    }
-}
-fn rear_cab(mut out: [f32],mut m: Mesh) {
-    m.part=7
-    panel(mut out,mut m,p(-0.834,0.651,-0.67),p(-0.834,0.651,0.67),p(-0.834,1.392,0.616),p(-0.834,1.392,-0.616),p(-1.0,0.0,0.0),paint(0.040,0.241,0.515,0.51))
 }

@@ -52,8 +52,8 @@ try{
  groundMesh.rotation.x=-Math.PI/2;groundMesh.receiveShadow=true;scene.add(groundMesh);
  const stagePlate=new THREE.Mesh(new THREE.CircleGeometry(5.55,96),new THREE.MeshStandardMaterial({color:'#375461',roughness:.55,metalness:.1}));
  stagePlate.rotation.x=-Math.PI/2;stagePlate.position.y=.004;stagePlate.receiveShadow=true;scene.add(stagePlate);
- const {instance}=await WebAssembly.instantiateStreaming(fetch('./anadol.wasm?v=2'),{});
- const e=instance.exports;e.__wasm_call_ctors?.();if(e.anadol_version()!==2)throw Error('Stale WASM version');
+ const {instance}=await WebAssembly.instantiateStreaming(fetch('./anadol.wasm?v=3'),{});
+ const e=instance.exports;e.__wasm_call_ctors?.();if(e.anadol_version()!==3)throw Error('Stale WASM version');
  const capacity=e.anadol_capacity(),pointer=e.blood_alloc(capacity*4,16)>>>0;if(!pointer)throw Error('WASM allocation failed');
  const start=performance.now(),count=e.anadol_model(pointer,capacity),elapsed=performance.now()-start;
  if(!count||count%3!==0||count*10>capacity)throw Error('Invalid Blood mesh output');
