@@ -45,10 +45,10 @@ const Y_SILL: f64 = 0.33          // bottom of the body shell
 const Y_BELT: f64 = 0.860         // beltline / top of the doors
 const Y_BED_RAIL: f64 = 0.980     // cargo bed side wall top
 const Y_ROOF: f64 = 1.440         // roof crown (= overall height)
-const X_COWL: f64 = 0.860         // base of windscreen
+const X_COWL: f64 = 1.140         // base of windscreen (long bonnet)
 const X_NOSE: f64 = 1.975         // front panel (grille) plane
 const X_TAIL: f64 = -1.975        // tailgate plane
-const X_CAB_REAR: f64 = -0.620    // rear wall of the cab (bed starts here)
+const X_CAB_REAR: f64 = -0.360    // rear wall of the cab (bed starts here)
 
 // Half-width of the body at a given height: flat flanks with a rolled shoulder
 // and a slight tuck-under below the sill line.

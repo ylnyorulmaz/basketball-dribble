@@ -6,7 +6,7 @@ namespace anadol_p2_3d
 // a simple chrome bumper, and the front number plate.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const GRILLE_X: f64 = 1.960
+const GRILLE_X: f64 = 2.052
 const GRILLE_Y0: f64 = 0.560
 const GRILLE_Y1: f64 = 0.800
 const GRILLE_ZT: f64 = 0.360      // half width at the top (trapezoid)
@@ -42,42 +42,51 @@ fn build_grille(mut out: [f32], mut s: Mesh) {
         p(GRILLE_X, GRILLE_Y0-0.022, -GRILLE_ZB-0.022), p(GRILLE_X, GRILLE_Y0-0.022, GRILLE_ZB+0.022),
         p(GRILLE_X, GRILLE_Y0, GRILLE_ZB+0.022), p(GRILLE_X, GRILLE_Y0, -GRILLE_ZB-0.022),
         p(1.0, 0.0, 0.0), CHROME)
-    // Horizontal slats: 5 bright blades, slightly proud of the surround.
-    for k in 0..5 {
-        let y = GRILLE_Y0 + (GRILLE_Y1 - GRILLE_Y0) * (k.to_f64() + 0.5) / 5.0
-        let w = grille_w(y)
+    // Vertical bright bars: the signature Anadol P2 grille (thin upright
+    // chrome strips inside a chrome ring), as on the 1971-78 Otosan 500.
+    let nb: u64 = 11
+    for k in 0..nb {
+        let t = (k.to_f64() + 0.5) / nb.to_f64()
+        let z = -GRILLE_ZB + 2.0 * GRILLE_ZB * t
+        let zt = z * (GRILLE_ZT / GRILLE_ZB)
         s.ink = CHROME
         face_out(mut out, mut s,
-            p(GRILLE_X+0.014, y-0.011, -w), p(GRILLE_X+0.014, y+0.011, -w),
-            p(GRILLE_X+0.014, y+0.011, w), p(GRILLE_X+0.014, y-0.011, w),
+            p(GRILLE_X+0.010, GRILLE_Y0+0.006, z-0.009), p(GRILLE_X+0.010, GRILLE_Y1-0.006, zt-0.009),
+            p(GRILLE_X+0.010, GRILLE_Y1-0.006, zt+0.009), p(GRILLE_X+0.010, GRILLE_Y0+0.006, z+0.009),
             p(1.0, 0.0, 0.0), CHROME)
         s.ink = CHROME_DARK
         face_out(mut out, mut s,
-            p(GRILLE_X+0.006, y-0.016, -w), p(GRILLE_X+0.006, y-0.011, -w),
-            p(GRILLE_X+0.006, y-0.011, w), p(GRILLE_X+0.006, y-0.016, w),
+            p(GRILLE_X+0.004, GRILLE_Y0+0.006, z-0.013), p(GRILLE_X+0.004, GRILLE_Y1-0.006, zt-0.013),
+            p(GRILLE_X+0.004, GRILLE_Y1-0.006, zt+0.013), p(GRILLE_X+0.004, GRILLE_Y0+0.006, z+0.013),
             p(1.0, 0.0, 0.0), CHROME_DARK)
     }
+    // Horizontal centre bar crossing the vertical slats.
+    s.ink = CHROME
+    face_out(mut out, mut s,
+        p(GRILLE_X+0.012, 0.672, -GRILLE_ZB*0.98), p(GRILLE_X+0.012, 0.672, GRILLE_ZB*0.98),
+        p(GRILLE_X+0.012, 0.696, GRILLE_ZB*0.98), p(GRILLE_X+0.012, 0.696, -GRILLE_ZB*0.98),
+        p(1.0, 0.0, 0.0), CHROME)
     // Central badge: a small bright lozenge with the maker's mark.
     s.ink = CHROME
-    ellipsoid(mut out, mut s, p(GRILLE_X+0.026, 0.682, 0.0), 0.012, 0.046, 0.044, CHROME)
+    ellipsoid(mut out, mut s, p(GRILLE_X+0.026, 0.684, 0.0), 0.012, 0.040, 0.052, CHROME)
     s.ink = CHROME_DARK
-    ellipsoid(mut out, mut s, p(GRILLE_X+0.036, 0.682, 0.0), 0.006, 0.026, 0.026, CHROME_DARK)
+    ellipsoid(mut out, mut s, p(GRILLE_X+0.036, 0.684, 0.0), 0.006, 0.022, 0.030, CHROME_DARK)
 }
 
 fn build_headlamps(mut out: [f32], mut s: Mesh) {
     for side in [-1.0f64, 1.0f64] {
-        let lz = side * 0.590
-        let cx = 2.010
+        let lz = side * 0.600
+        let cx = 2.052
         let cy = 0.742
         // Chrome bezel, matte bowl, clear lens, bright centre bulb shield.
         s.ink = CHROME
-        ellipsoid(mut out, mut s, p(cx, cy, lz), 0.036, 0.128, 0.128, CHROME)
+        ellipsoid(mut out, mut s, p(cx, cy, lz), 0.040, 0.150, 0.150, CHROME)
         s.ink = TRIM
-        ellipsoid(mut out, mut s, p(cx+0.020, cy, lz), 0.030, 0.112, 0.112, TRIM)
+        ellipsoid(mut out, mut s, p(cx+0.020, cy, lz), 0.032, 0.132, 0.132, TRIM)
         s.ink = LENS_CLEAR
-        ellipsoid(mut out, mut s, p(cx+0.036, cy, lz), 0.022, 0.092, 0.092, LENS_CLEAR)
+        ellipsoid(mut out, mut s, p(cx+0.038, cy, lz), 0.024, 0.108, 0.108, LENS_CLEAR)
         s.ink = CHROME
-        ellipsoid(mut out, mut s, p(cx+0.050, cy, lz), 0.010, 0.030, 0.030, CHROME)
+        ellipsoid(mut out, mut s, p(cx+0.052, cy, lz), 0.010, 0.034, 0.034, CHROME)
         // Amber indicator under the lamp, outboard.
         let sz = side * 0.640
         s.ink = CHROME
@@ -92,7 +101,7 @@ fn build_headlamps(mut out: [f32], mut s: Mesh) {
 
 fn build_front_bumper(mut out: [f32], mut s: Mesh) {
     // Simple chrome bumper: a bar with soft corners that wraps the nose.
-    let x: f64 = 1.995
+    let x: f64 = 2.062
     let y: f64 = 0.452
     for k in 0..16 {
         let t = k.to_f64() / 16.0

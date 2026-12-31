@@ -7,7 +7,7 @@ namespace anadol_p2_3d
 // ─────────────────────────────────────────────────────────────────────────────
 
 const BED_FLOOR: f64 = 0.700
-const BED_X0: f64 = -2.147       // tailgate plane (outer face)
+const BED_X0: f64 = -2.103       // tailgate plane (outer face)
 const BED_RIBS: u64 = 7          // fluting ribs per side
 
 fn build_cargo_bed(mut out: [f32], mut s: Mesh) {

@@ -6,8 +6,8 @@ namespace anadol_p2_3d
 // mirrors and a flat roof with a small rear overhang over the cab window.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const X_WT: f64 = 0.52      // windscreen top x
-const X_CAB_TOP_REAR: f64 = -0.585
+const X_WT: f64 = 0.800     // windscreen top x
+const X_CAB_TOP_REAR: f64 = -0.325
 const Z_BELT: f64 = 0.715   // cab half-width at the beltline
 const Z_ROOF: f64 = 0.585   // half-width at the roof rail
 

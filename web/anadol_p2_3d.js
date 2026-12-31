@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 
 let renderer, scene, camera, model, materials = [];
 let auto = false, wire = false;
-let yaw = -0.62, pitch = 0.26, distance = 7.6;
+let yaw = 0.62, pitch = 0.24, distance = 7.6;
 const target = new THREE.Vector3(0, 0.72, 0);
 const pointers = new Map();
 let pinch = 0;
@@ -17,9 +17,9 @@ function zoom(scale) { distance = clamp(distance * scale, 4.0, 14); }
 
 $('rotate').onclick = () => { auto = !auto; $('rotate').setAttribute('aria-pressed', String(auto)); };
 $('wire').onclick = () => { wire = !wire; for (const m of materials) m.wireframe = wire; $('wire').setAttribute('aria-pressed', String(wire)); };
-$('front').onclick = () => { yaw = -0.62; pitch = 0.26; distance = 7.6; };
+$('front').onclick = () => { yaw = 0.62; pitch = 0.24; distance = 7.6; };
 $('side').onclick = () => { yaw = Math.PI / 2; pitch = 0.045; distance = 7.6; };
-$('rear').onclick = () => { yaw = 2.54; pitch = 0.22; distance = 7.6; };
+$('rear').onclick = () => { yaw = Math.PI + 0.62; pitch = 0.22; distance = 7.6; };
 $('zoom-in').onclick = () => zoom(0.85);
 $('zoom-out').onclick = () => zoom(1 / 0.85);
 

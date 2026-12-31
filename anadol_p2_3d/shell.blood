@@ -69,12 +69,12 @@ fn build_front_apron(mut out: [f32], mut s: Mesh) {
     s.ink = BODY
     box(mut out, mut s, p(1.940, 0.420, 0.0), 0.085, 0.100, 0.800, BODY)
     // Panel from the grille bottom up to the bonnet leading edge.
-    face_out(mut out, mut s, p(2.060,0.52,-0.800), p(2.060,0.80,-0.800), p(2.060,0.80,0.800), p(2.060,0.52,0.800), p(1.0,0.0,0.0), BODY)
+    face_out(mut out, mut s, p(2.020,0.52,-0.800), p(2.020,0.80,-0.800), p(2.020,0.80,0.800), p(2.020,0.52,0.800), p(1.0,0.0,0.0), BODY)
     // Rounded corners: four corner fillets between the nose and the flanks.
     for side in [-1.0f64, 1.0f64] {
         s.ink = BODY
         face_out(mut out, mut s,
-            p(2.064, 0.52, side*0.800), p(2.064, 0.80, side*0.800),
+            p(2.024, 0.52, side*0.800), p(2.024, 0.80, side*0.800),
             p(1.975, 0.80, side*0.787), p(1.975, 0.52, side*0.787),
             p(0.72, 0.0, side*0.69), BODY)
     }
