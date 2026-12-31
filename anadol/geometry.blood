@@ -1,0 +1,124 @@
+namespace anadol
+
+// All model tessellation and part placement is executed by Blood, not JavaScript.
+// Output: non-indexed triangles, 10 f32/vertex: xyz, normal xyz, linear RGB, material.
+@derive(Copy)
+pub struct P { x: f64, y: f64, z: f64 }
+@derive(Copy)
+pub struct Paint { r: f64, g: f64, b: f64, kind: f64 = 0.0 }
+@derive(Copy)
+pub struct Mesh { count: u64 = 0, overflow: bool = false, part: u64 = 0 }
+fn p(x: f64, y: f64, z: f64) -> P { P { x: x, y: y, z: z } }
+fn add(a: P, b: P) -> P { p(a.x+b.x, a.y+b.y, a.z+b.z) }
+fn sub(a: P, b: P) -> P { p(a.x-b.x, a.y-b.y, a.z-b.z) }
+fn mul(a: P, s: f64) -> P { p(a.x*s, a.y*s, a.z*s) }
+fn cross(a: P, b: P) -> P { p(a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x) }
+fn unit(a: P) -> P {
+    let n = std.f64.sqrt(a.x*a.x+a.y*a.y+a.z*a.z)
+    if n < 0.00000001 { return p(0.0,1.0,0.0) }
+    mul(a, 1.0/n)
+}
+fn color(r: f64,g: f64,b: f64,kind: f64) -> Paint { Paint { r:r,g:g,b:b,kind:kind } }
+fn paint(r: f64,g: f64,b: f64,kind: f64) -> Paint { Paint { r:r,g:g,b:b,kind:kind } }
+fn panel(mut out: [f32],mut m: Mesh,a: P,b: P,c: P,d: P,n: P,color: Paint) {
+    let _paint=color
+    vertex(mut out,mut m,a,n,color)
+    vertex(mut out,mut m,b,n,color)
+    vertex(mut out,mut m,c,n,color)
+    vertex(mut out,mut m,a,n,color)
+    vertex(mut out,mut m,c,n,color)
+    vertex(mut out,mut m,d,n,color)
+}
+fn ellipsoid(mut out: [f32],mut m: Mesh,c: P,sx: f64,sy: f64,sz: f64,cap: f64 = 3.141592653589793) { oval(mut out,mut m,c,P { x:sx, y:sy, z:sz },Paint { r:0.0, g:0.0, b:0.0 },cap) }
+fn ellipsoid_panel(mut out: [f32],mut m: Mesh,c: P,sx: f64,sy: f64,sz: f64,cap: f64 = 3.141592653589793) { oval(mut out,mut m,c,P { x:sx, y:sy, z:sz },Paint { r:0.0, g:0.0, b:0.0 },cap) }
+
+fn vertex(mut out: [f32], mut m: Mesh, a: P, n: P, c5: Paint = Paint { r:0.041, g:0.244, b:0.53, kind:0.53 }) {
+    let _paint=c5
+    let i = m.count * 10
+    if i+9 >= out.len() { m.overflow = true
+        return
+    }
+    out[i] = a.x.to_f32()
+    out[i+1] = a.y.to_f32()
+    out[i+2] = a.z.to_f32()
+    out[i+3] = n.x.to_f32()
+    out[i+4] = n.y.to_f32()
+    out[i+5] = n.z.to_f32()
+    out[i+6] = c5.r.to_f32()
+    out[i+7] = c5.g.to_f32()
+    out[i+8] = c5.b.to_f32()
+    out[i+9] = (c5.kind+m.part.to_f64()*2.0).to_f32()
+    m.count += 1
+}
+fn tri(mut out: [f32], mut m: Mesh, a: P,b: P,c: P,paint: Paint) {
+    let n = unit(cross(sub(b,a),sub(c,a)))
+    vertex(mut out,mut m,a,n,paint)
+    vertex(mut out,mut m,b,n,paint)
+    vertex(mut out,mut m,c,n,paint)
+}
+fn quad(mut out: [f32],mut m: Mesh,a: P,b: P,c: P,d: P,color5: Paint = Paint { r:0.0, g:0.5, b:0.5, kind:0.5 }) {
+    tri(mut out,mut m,a,b,c,color5)
+    tri(mut out,mut m,a,c,d,color5)
+}
+fn sphere_point(center: P, scale: P, u: f64,v: f64) -> P {
+    add(center,p(scale.x*std.f64.sin(v)*std.f64.cos(u),scale.y*std.f64.cos(v),scale.z*std.f64.sin(v)*std.f64.sin(u)))
+}
+fn oval(mut out: [f32],mut m: Mesh,center: P,scale: P,paint: Paint,cap: f64 = 3.141592653589793) {
+    for j in 0..12 {
+        let v0 = j.to_f64()/12.0*cap
+        let v1 = (j+1).to_f64()/12.0*cap
+        for i in 0..24 {
+            let u0 = i.to_f64()/24.0*6.283185307179586
+            let u1 = (i+1).to_f64()/24.0*6.283185307179586
+            let a = sphere_point(center,scale,u0,v0)
+            let b = sphere_point(center,scale,u0,v1)
+            let c = sphere_point(center,scale,u1,v1)
+            let d = sphere_point(center,scale,u1,v0)
+            // Analytic ellipsoid normals preserve smooth sculpted surfaces.
+            for k in 0..6 {
+                let point = match k { 0 => a, 1 => b, 2 => c, 3 => a, 4 => c, _ => d }
+                let q = sub(point,center)
+                let n = unit(p(q.x/(scale.x*scale.x),q.y/(scale.y*scale.y),q.z/(scale.z*scale.z)))
+                vertex(mut out,mut m,point,n,paint)
+            }
+        }
+    }
+}
+fn rod(mut out: [f32],mut m: Mesh,a: P,b: P,r0: f64,r1: f64,paint: Paint) {
+    let axis = unit(sub(b,a))
+    let ref = if axis.y.abs() < 0.9 { p(0.0,1.0,0.0) } else { p(1.0,0.0,0.0) }
+    let x = unit(cross(axis,ref))
+    let z = cross(axis,x)
+    for i in 0..16 {
+        let t0 = i.to_f64()/16.0*6.283185307179586
+        let t1 = (i+1).to_f64()/16.0*6.283185307179586
+        let n0 = add(mul(x,std.f64.cos(t0)),mul(z,std.f64.sin(t0)))
+        let n1 = add(mul(x,std.f64.cos(t1)),mul(z,std.f64.sin(t1)))
+        let a0 = add(a,mul(n0,r0))
+        let a1 = add(a,mul(n1,r0))
+        let b0 = add(b,mul(n0,r1))
+        let b1 = add(b,mul(n1,r1))
+        quad(mut out,mut m,a0,b0,b1,a1,paint)
+        tri(mut out,mut m,a,a1,a0,paint)
+        tri(mut out,mut m,b,b0,b1,paint)
+    }
+}
+fn block(mut out: [f32],mut m: Mesh,c: P,s: P,paint: Paint) {
+    let a = add(c,p(-s.x,-s.y,s.z))
+    let b = add(c,p(s.x,-s.y,s.z))
+    let d = add(c,p(-s.x,s.y,s.z))
+    let e = add(c,p(s.x,s.y,s.z))
+    let f = add(c,p(-s.x,-s.y,-s.z))
+    let g = add(c,p(s.x,-s.y,-s.z))
+    let h = add(c,p(-s.x,s.y,-s.z))
+    let k = add(c,p(s.x,s.y,-s.z))
+    quad(mut out,mut m,a,b,e,d,paint)
+    quad(mut out,mut m,g,f,h,k,paint)
+    quad(mut out,mut m,f,a,d,h,paint)
+    quad(mut out,mut m,b,g,k,e,paint)
+    quad(mut out,mut m,d,e,k,h,paint)
+    quad(mut out,mut m,f,g,b,a,paint)
+}
+// Oval chain link in the plane spanned by tangent and vertical.
+
+fn box(mut out: [f32],mut m: Mesh,c: P,hx: f64,hy: f64,hz: f64,color: Paint) { block(mut out,mut m,c,p(hx,hy,hz),color) }

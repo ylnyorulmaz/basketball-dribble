@@ -1,0 +1,5 @@
+namespace anadol
+
+// Blood geometry of a single-cab P2 pickup bed: flat sides with rolled top
+// rails, wooden plank floor, inner wheel humps, and drop-down tailgate. The
+// raised bed has a small taper and a separate loading lip, not a sedan boot.

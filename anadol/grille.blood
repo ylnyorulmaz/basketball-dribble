@@ -1,0 +1,62 @@
+namespace anadol
+
+// Round 1972 lamps; recessed black grille with horizontal chrome bars.
+fn front_details(mut out: [f32],mut m: Mesh) {
+    let _chrome=paint(0.68,0.73,0.73,1.0)
+    let _dark=paint(0.016,0.023,0.025,0.18)
+    let _ivory=paint(0.80,0.79,0.69,0.25)
+    m.part=0
+    ellipsoid(mut out,mut m,p(2.055,0.734,0.0),0.026,0.113,0.354)
+    m.part=2
+    for j in 0..4 {
+        let y=0.622+j.to_f64()*0.072
+        ellipsoid(mut out,mut m,p(2.083,y,0.0),0.012,0.011,0.351-std.f64.abs(y-0.734)*0.24)
+        m.part=2
+    }
+    for k in 0..5 {
+        let z=(k.to_f64()-2.0)*0.108
+        let h=0.088*std.f64.sqrt(std.f64.max(0.02,1.0-(z/0.358)*(z/0.358)))
+        ellipsoid(mut out,mut m,p(2.082,0.734,z),0.011,h,0.011)
+        m.part=0
+    }
+    for side in [-1.0f64,1.0f64] {
+        m.part=5
+        ellipsoid(mut out,mut m,p(1.994,0.600,side*0.682),0.084,0.035,0.027)
+        m.part=8
+        ellipsoid(mut out,mut m,p(1.992,0.601,side*0.671),0.063,0.021,0.018)
+        m.part=2
+        ellipsoid(mut out,mut m,p(2.01,0.628,side*0.51),0.06,0.010,0.031)
+    }
+    m.part=4
+    ellipsoid(mut out,mut m,p(2.132,0.594,0.014),0.016,0.046,0.202)
+    m.part=0
+    ellipsoid(mut out,mut m,p(2.148,0.594,0.014),0.006,0.037,0.184)
+    // Single nickel-plated front bumper (rear is bumperless for early P2).
+    m.part=2
+    ellipsoid(mut out,mut m,p(2.17,0.495,0.0),0.047,0.038,0.826)
+    ellipsoid(mut out,mut m,p(2.197,0.495,0.0),0.033,0.021,0.848)
+    for side in [-1.0f64,1.0f64] {
+        ellipsoid(mut out,mut m,p(2.226,0.494,side*0.262),0.025,0.025,0.059)
+        m.part=0
+        ellipsoid(mut out,mut m,p(2.245,0.496,side*0.262),0.009,0.017,0.042)
+        m.part=2
+    }
+}
+fn headlamps(mut out: [f32],mut m: Mesh) {
+    let _chrome=paint(0.66,0.71,0.71,1.0)
+    let _black=paint(0.021,0.023,0.022,0.15)
+    for side in [-1.0f64,1.0f64] {
+        m.part=0
+        ellipsoid(mut out,mut m,p(1.925,0.739,side*0.538),0.087,0.145,0.151)
+        m.part=1
+        ellipsoid(mut out,mut m,p(1.948,0.739,side*0.538),0.060,0.135,0.14)
+        ellipsoid(mut out,mut m,p(1.978,0.739,side*0.538),0.031,0.126,0.130)
+        m.part=8
+        ellipsoid(mut out,mut m,p(1.995,0.739,side*0.538),0.021,0.105,0.106)
+        m.part=2
+        for k in 0..16 {
+            let a=k.to_f64()/16.0*6.283185307179586
+            ellipsoid(mut out,mut m,p(2.009,0.739+0.122*std.f64.cos(a),side*0.538+0.133*std.f64.sin(a)),0.010,0.019,0.019)
+        }
+    }
+}

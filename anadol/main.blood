@@ -1,0 +1,37 @@
+namespace anadol
+
+// P2 pickup study in Blood. 1971–75 Otosan 500: round lamps, one large door
+// each side, upright single cab, steel ribbed pickup bed, wooden load floor.
+// User supplied blue sedan-like P2 render/photo, olive/blue side and rear shots.
+// Online dimensions/pickup confirmation:
+// https://auta5p.eu/lang/en/katalog/auto.php?idf=Anadol-Pikap-P2-500-655
+// https://anadolturkey.com/web/en/models/p2.html
+
+pub fn build(mut out: [f32]) -> u64 {
+    let m=Mesh { part:7 }
+    shell(mut out,mut m)
+    cabin(mut out,mut m)
+    front_details(mut out,mut m)
+    headlamps(mut out,mut m)
+    fenders(mut out,mut m)
+    glasshouse(mut out,mut m)
+    cab_sides(mut out,mut m)
+    rear_cab(mut out,mut m)
+    cargo_details(mut out,mut m)
+    if m.overflow { return 0 }
+    m.count
+}
+@export("anadol_capacity")
+pub fn anadol_capacity() -> u32 { 6000000 }
+@export("anadol_version")
+pub fn anadol_version() -> u32 { 2 }
+@export("anadol_model")
+pub fn anadol_model(mut out: [f32]) -> u32 { build(mut out).to_u32() }
+pub fn main() {}
+test "Anadol pickup finite triangle mesh" {
+    let data=Vec.filled<f32>(6000000,0.0)
+    let n=build(mut data)
+    assert n > 30000
+    assert n % 3 == 0
+    for i in 0..n*10 { assert data[i].is_finite() }
+}

@@ -1,0 +1,6 @@
+Package {
+    name: "anadol"
+    version: "0.1.0"
+    entry: "anadol.main"
+    ffi: Ffi { symbols: ["anadol_model", "anadol_capacity", "anadol_version"] }
+}
