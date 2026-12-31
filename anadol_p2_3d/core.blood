@@ -1,0 +1,225 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Anadol P2 (Otosan 500) pickup — procedural Blood geometry core.
+//
+// Coordinate system (metres):
+//   +X = front (nose), +Y = up, +Z = vehicle right, y=0 is the ground.
+//   Origin x=0 sits mid-wheelbase. Length ≈ 3.9 m, width ≈ 1.6 m, height ≈ 1.5 m.
+//
+// Output contract: a non-indexed triangle soup, 10 f32 per vertex:
+//   [px, py, pz, nx, ny, nz, r, g, b, material]
+// r,g,b are linear-ish sRGB paint values; material is a tag the viewer maps to
+// a PBR material (used by the Three.js viewer to pick metalness/roughness).
+// ─────────────────────────────────────────────────────────────────────────────
+
+@derive(Copy)
+pub struct P { x: f64, y: f64, z: f64 }
+@derive(Copy)
+pub struct Ink { r: f64, g: f64, b: f64, m: f64 }
+@derive(Copy)
+pub struct Mesh {
+    count: u64 = 0
+    overflow: bool = false
+    ink: Ink = Ink { r:0.0, g:0.0, b:0.0, m:0.0 }
+}
+
+fn p(x: f64, y: f64, z: f64) -> P { P { x:x, y:y, z:z } }
+fn add(a: P, b: P) -> P { p(a.x+b.x, a.y+b.y, a.z+b.z) }
+fn sub(a: P, b: P) -> P { p(a.x-b.x, a.y-b.y, a.z-b.z) }
+fn mul(a: P, s: f64) -> P { p(a.x*s, a.y*s, a.z*s) }
+fn cross(a: P, b: P) -> P { p(a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x) }
+fn dot(a: P, b: P) -> f64 { a.x*b.x+a.y*b.y+a.z*b.z }
+fn unit(a: P) -> P {
+    let d = std.f64.sqrt(dot(a,a))
+    if d < 0.00000001 { return p(0.0, 1.0, 0.0) }
+    mul(a, 1.0/d)
+}
+fn lerp(a: P, b: P, t: f64) -> P { p(a.x+(b.x-a.x)*t, a.y+(b.y-a.y)*t, a.z+(b.z-a.z)*t) }
+fn clamp01(v: f64) -> f64 { std.f64.min(1.0, std.f64.max(0.0, v)) }
+fn smooth(t: f64) -> f64 { let c = clamp01(t); c*c*(3.0-2.0*c) }
+
+fn vertex(mut out: [f32], mut s: Mesh, pos: P, n: P) {
+    if s.overflow { return }
+    let k = s.count * 10
+    if k + 9 >= out.len() { s.overflow = true; return }
+    out[k]   = pos.x.to_f32()
+    out[k+1] = pos.y.to_f32()
+    out[k+2] = pos.z.to_f32()
+    out[k+3] = n.x.to_f32()
+    out[k+4] = n.y.to_f32()
+    out[k+5] = n.z.to_f32()
+    out[k+6] = s.ink.r.to_f32()
+    out[k+7] = s.ink.g.to_f32()
+    out[k+8] = s.ink.b.to_f32()
+    out[k+9] = s.ink.m.to_f32()
+    s.count += 1
+}
+
+// Flat triangle: geometric normal, winding preserved as given (a,b,c CCW seen
+// from outside => normal points outward).
+fn tri(mut out: [f32], mut s: Mesh, a: P, b: P, c: P) {
+    let n = unit(cross(sub(b,a), sub(c,a)))
+    vertex(mut out, mut s, a, n)
+    vertex(mut out, mut s, b, n)
+    vertex(mut out, mut s, c, n)
+}
+
+// Convex quad given in CCW order (seen from outside): both triangles keep the
+// same winding, so their geometric normals agree with each other and with the
+// shading normals written by `face`/`quad_smooth`.
+fn quad(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P) {
+    tri(mut out, mut s, a, b, c)
+    tri(mut out, mut s, a, c, d)
+}
+
+// Winding-safe quad: both triangles share the quad's own outward normal, so
+// the stored normal always agrees with the geometric (CCW) normal.
+fn quad_out(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P) {
+    tri(mut out, mut s, a, b, c)
+    tri(mut out, mut s, a, c, d)
+}
+
+// Quad with explicit per-corner normals (smooth shading).
+fn quad_smooth(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P, na: P, nb: P, nc: P, nd: P) {
+    // Flip the corner order when the supplied normals point against the
+    // winding, so smooth surfaces stay outward-facing too.
+    if dot(cross(sub(b,a), sub(c,a)), na) > 0.0 {
+        vertex(mut out, mut s, a, na)
+        vertex(mut out, mut s, b, nb)
+        vertex(mut out, mut s, c, nc)
+        vertex(mut out, mut s, a, na)
+        vertex(mut out, mut s, c, nc)
+        vertex(mut out, mut s, d, nd)
+    } else {
+        vertex(mut out, mut s, a, na)
+        vertex(mut out, mut s, d, nd)
+        vertex(mut out, mut s, c, nc)
+        vertex(mut out, mut s, a, na)
+        vertex(mut out, mut s, c, nc)
+        vertex(mut out, mut s, b, nb)
+    }
+}
+
+// Flat rectangle with an explicit outward normal (normal of the plane, not
+// derived from the winding). Corner order must be CCW around `n`.
+fn face(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P, n: P, col: Ink) {
+    s.ink = col
+    let nn = unit(n)
+    vertex(mut out, mut s, a, nn)
+    vertex(mut out, mut s, b, nn)
+    vertex(mut out, mut s, c, nn)
+    vertex(mut out, mut s, a, nn)
+    vertex(mut out, mut s, c, nn)
+    vertex(mut out, mut s, d, nn)
+}
+
+
+// Flip a quad's winding when its geometric normal points the other way from
+// the intended outward normal. Keeps every part correct regardless of the
+// corner order its author happened to write.
+fn outward(a: P, b: P, c: P, n: P) -> bool {
+    let g = cross(sub(b,a), sub(c,a))
+    dot(g, n) > 0.0
+}
+
+// Emit a flat quad whose winding is guaranteed to match `n`.
+fn face_out(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P, n: P, col: Ink) {
+    let nn = unit(n)
+    s.ink = col
+    if outward(a, b, c, nn) {
+        put_quad(mut out, mut s, a, b, c, d, nn)
+    } else {
+        // Reverse: a, d, c, b
+        put_quad(mut out, mut s, a, d, c, b, nn)
+    }
+}
+fn put_quad(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P, nn: P) {
+    vertex(mut out, mut s, a, nn)
+    vertex(mut out, mut s, b, nn)
+    vertex(mut out, mut s, c, nn)
+    vertex(mut out, mut s, a, nn)
+    vertex(mut out, mut s, c, nn)
+    vertex(mut out, mut s, d, nn)
+}
+
+// Axis-aligned box, 6 outward faces, 12 triangles. Centre + half extents.
+fn box(mut out: [f32], mut s: Mesh, c: P, hx: f64, hy: f64, hz: f64, col: Ink) {
+    let x0 = c.x-hx
+    let x1 = c.x+hx
+    let y0 = c.y-hy
+    let y1 = c.y+hy
+    let z0 = c.z-hz
+    let z1 = c.z+hz
+    face_out(mut out, mut s, p(x1,y0,z0), p(x1,y1,z0), p(x1,y1,z1), p(x1,y0,z1), p(1.0,0.0,0.0), col)
+    face_out(mut out, mut s, p(x0,y0,z1), p(x0,y1,z1), p(x0,y1,z0), p(x0,y0,z0), p(-1.0,0.0,0.0), col)
+    face_out(mut out, mut s, p(x0,y1,z0), p(x0,y1,z1), p(x1,y1,z1), p(x1,y1,z0), p(0.0,1.0,0.0), col)
+    face_out(mut out, mut s, p(x0,y0,z1), p(x0,y0,z0), p(x1,y0,z0), p(x1,y0,z1), p(0.0,-1.0,0.0), col)
+    face_out(mut out, mut s, p(x0,y0,z1), p(x1,y0,z1), p(x1,y1,z1), p(x0,y1,z1), p(0.0,0.0,1.0), col)
+    face_out(mut out, mut s, p(x1,y0,z0), p(x0,y0,z0), p(x0,y1,z0), p(x1,y1,z0), p(0.0,0.0,-1.0), col)
+}
+
+// Low-poly ellipsoid with analytical normals: lamps, mirror heads, hub caps.
+fn ellipsoid(mut out: [f32], mut s: Mesh, c: P, sx: f64, sy: f64, sz: f64, col: Ink) {
+    s.ink = col
+    let nu: u64 = 18
+    let nv: u64 = 9
+    // Rows j = 0..nv-1 span the surface, but the first and last rows collapse to
+    // the poles (zero-area quads). Skip the degenerate triangles: build each
+    // quad from the four corners and only emit the half that has area.
+    for j in 0..nv {
+        let a = j.to_f64()/nv.to_f64()*3.141592653589793
+        let b = (j+1).to_f64()/nv.to_f64()*3.141592653589793
+        let row_a_zero = j == 0
+        let row_b_zero = j+1 == nv
+        for i in 0..nu {
+            let u = i.to_f64()/nu.to_f64()*6.283185307179586
+            let v = (i+1).to_f64()/nu.to_f64()*6.283185307179586
+            let a0 = p(c.x+sx*std.f64.sin(a)*std.f64.cos(u), c.y+sy*std.f64.cos(a), c.z+sz*std.f64.sin(a)*std.f64.sin(u))
+            let a1 = p(c.x+sx*std.f64.sin(b)*std.f64.cos(u), c.y+sy*std.f64.cos(b), c.z+sz*std.f64.sin(b)*std.f64.sin(u))
+            let b0 = p(c.x+sx*std.f64.sin(a)*std.f64.cos(v), c.y+sy*std.f64.cos(a), c.z+sz*std.f64.sin(a)*std.f64.sin(v))
+            let b1 = p(c.x+sx*std.f64.sin(b)*std.f64.cos(v), c.y+sy*std.f64.cos(b), c.z+sz*std.f64.sin(b)*std.f64.sin(v))
+            let n0 = unit(p((a0.x-c.x)/(sx*sx), (a0.y-c.y)/(sy*sy), (a0.z-c.z)/(sz*sz)))
+            let n1 = unit(p((a1.x-c.x)/(sx*sx), (a1.y-c.y)/(sy*sy), (a1.z-c.z)/(sz*sz)))
+            if row_a_zero {
+                // pole triangle: a0 == b0 -> corners (a0, b1, a1)
+                vertex(mut out, mut s, a0, n0)
+                vertex(mut out, mut s, b1, n1)
+                vertex(mut out, mut s, a1, n1)
+            } else if row_b_zero {
+                // pole triangle: a1 == b1 -> corners (a0, b0, a1)
+                vertex(mut out, mut s, a0, n0)
+                vertex(mut out, mut s, b0, n0)
+                vertex(mut out, mut s, a1, n1)
+            } else {
+                quad_smooth(mut out, mut s, a0, a1, b1, b0, n0, n1, n1, n0)
+            }
+        }
+    }
+}
+
+// Tube along the X axis (used for tyres and axles). Radius is the tyre radius;
+// the profile is a full closed cylinder with a rounded shoulder handled by
+// the caller (this is the tread band).
+fn tread(mut out: [f32], mut s: Mesh, c: P, r: f64, hw: f64, seg: u64) {
+    for i in 0..seg {
+        let a = i.to_f64()/seg.to_f64()*6.283185307179586
+        let b = (i+1).to_f64()/seg.to_f64()*6.283185307179586
+        let ca = std.f64.cos(a)
+        let sa = std.f64.sin(a)
+        let cb = std.f64.cos(b)
+        let sb = std.f64.sin(b)
+        let o0 = p(c.x-hw, c.y+r*ca, c.z+r*sa)
+        let o1 = p(c.x-hw, c.y+r*cb, c.z+r*sb)
+        let o2 = p(c.x+hw, c.y+r*cb, c.z+r*sb)
+        let o3 = p(c.x+hw, c.y+r*ca, c.z+r*sa)
+        let n0 = unit(p(0.0, ca, sa))
+        let n1 = unit(p(0.0, cb, sb))
+        quad_smooth(mut out, mut s, o0, o1, o2, o3, n0, n1, n1, n0)
+    }
+}
+
+// Helper: mirror a point across the centre plane (z -> -z).
+fn mir(a: P) -> P { p(a.x, a.y, -a.z) }
+// Helper: point on a circle in the YZ plane.
+fn circ(c: P, r: f64, ang: f64) -> P { p(c.x, c.y+r*std.f64.cos(ang), c.z+r*std.f64.sin(ang)) }

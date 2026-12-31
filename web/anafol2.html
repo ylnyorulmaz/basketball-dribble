@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e1b23">
+<title>Anadol P2 (Otosan 500) — Blood 3D</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="anadol_p2_3d.css?v=1">
+</head>
+<body>
+<header>
+  <a href="/" class="brand">FORM<span> / </span>FOUNDRY</a>
+  <span class="small">BLOOD → WASM → 3D</span>
+</header>
+<main>
+  <section class="stage">
+    <div class="top"><span>ANADOL P2 / OTOSAN 500 · 1971–1978</span><span id="engine">MODEL ÜRETİLİYOR…</span></div>
+    <canvas id="car" tabindex="0" aria-label="Blood ile üretilmiş 3D Anadol P2 kamyonet. Sürükle: döndür; tekerlek: yakınlaştır."></canvas>
+    <div class="bottom"><span id="hint">SÜRÜKLE / DÖNDÜR · TEKERLEK / YAKINLAŞ</span><span id="view">ÖN 3/4</span></div>
+    <div id="loading">Anadol P2 geometrisi Blood WASM içinde üretiliyor…</div>
+  </section>
+  <aside>
+    <p class="eyebrow">PROCEDURAL BLOOD MODEL · ANADOL_P2_3D</p>
+    <h1>Anadol<br><i>P2.</i></h1>
+    <p class="lead">1970'lerin Türk hafif ticari klasiği.<br>Tamamı kodla modellendi.</p>
+    <div class="stats">
+      <div><b id="triangles">—</b><small>ÜÇGEN</small></div>
+      <div><b id="vertices">—</b><small>KÖŞE NOKTASI</small></div>
+      <div><b>Blood</b><small>3D MODEL</small></div>
+    </div>
+    <p class="desc">Krem beyaz fiberglass gövde: dik ve dar kabin, eğimli ön cam, ince A-direkleri, havalandırma camları, düz kapı panelleri, sade yuvarlak aynalar ve önde hafif çıkıntılı düz çatı. Arkada ayrı kutulu yükleme kasası: dikey yan olukları, “ANADOL” kabartma yazılı açılır arka kapak, köşelerde dikey dikdörtgen stop lambaları. Önde krom çerçeveli trapez ızgara, yatay çıtalar, ızgaranın köşelerinde iki yuvarlak far ve altlarında amber sinyaller. Altında koyu şasi, krom ön tampon, arka tampon kulakları ve krom göbekli dört çelik jant.</p>
+    <div class="buttons">
+      <button id="rotate" aria-pressed="false">↻ Otomatik döndür</button>
+      <button id="front">Ön</button>
+      <button id="side">Yan</button>
+      <button id="rear">Arka</button>
+      <button id="wire" aria-pressed="false">Tel kafes</button>
+      <button id="zoom-in">＋</button>
+      <button id="zoom-out">−</button>
+    </div>
+    <p class="note">Model tamamen Blood/WASM içinde, parametreli fonksiyonlarla üretiliyor (build_cab, build_hood_and_grille, build_cargo_bed, build_wheel…). Three.js yalnızca 3 noktalı stüdyo ışığı, zemin düzlemi, kamera yörüngesi ve çizimi sağlıyor. Fotoğrafik doku kullanılmadı.</p>
+    <a class="source" href="anadol_p2_3d.blood.txt" target="_blank" rel="noopener">Blood kaynak kodunu incele ↗</a>
+    <p id="error" role="alert"></p>
+  </aside>
+</main>
+<footer>
+  <span>ANADOL P2 · OTOSAN 500 · BLOOD/WASM</span>
+  <a href="/">Basketbol demosuna dön ↗</a>
+  <span id="fps"></span>
+</footer>
+<script type="module" src="anadol_p2_3d.js?v=1"></script>
+</body>
+</html>

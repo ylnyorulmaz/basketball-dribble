@@ -5,7 +5,32 @@
 </style></head><body><main>
 <header><div class="brand">handle<span>.</span></div><div class="badge"><span class="dot"></span>BLOOD × WEBASSEMBLY</div></header>
 <section class="intro"><div><div class="eyebrow">THE COURT IS YOURS / 001</div><h1>Find your rhythm.</h1><p>A little gravity. A little control. All handles.</p></div><div class="stat"><div id="count" class="number">000</div>DRIBBLES</div></section>
-<div class="court"><div class="overlay">OPEN GYM &nbsp; / &nbsp; SOLO SESSION</div><div id="status" class="live">LOADING WASM</div><canvas id="court" width="960" height="540" tabindex="0" aria-label="Basketball dribbling simulation. Arrow keys move, Space dribbles faster, Shift dribbles higher."></canvas></div>
-<div class="toolbar"><div class="controls"><button id="left"><kbd>← A</kbd> Left</button><button id="right"><kbd>→ D</kbd> Right</button><button id="fast"><kbd>SPACE</kbd> Fast</button><button id="high"><kbd>SHIFT</kbd> High</button><button id="reset"><kbd>R</kbd> Reset</button><button id="pause"><kbd>P</kbd> Pause</button></div><div class="hint">DRAG TO MOVE · HOLD TO DRIBBLE FAST · RIGHT CLICK FOR HEIGHT</div></div>
-<p id="error" role="alert"></p><footer class="bottom"><div><b>PHYSICS IN BLOOD.</b> PIXELS ON CANVAS.</div><div>GRAVITY + ELASTICITY + YOU &nbsp; ↗</div></footer>
+<div class="court"><div class="overlay">OPEN GYM &nbsp; / &nbsp; 3D SESSION</div><div id="status" class="live">LOADING WASM</div><canvas id="court" width="960" height="540" tabindex="0" aria-label="Basketball dribbling simulation. Arrow keys move, Space dribbles faster, Shift dribbles higher."></canvas></div>
+<div class="toolbar"><div class="controls"><button id="left"><kbd>← A</kbd> Left</button><button id="right"><kbd>→ D</kbd> Right</button><button id="fast"><kbd>SPACE</kbd> Fast</button><button id="high"><kbd>SHIFT</kbd> High</button><button id="camera"><kbd>C</kbd> Camera</button><button id="reset"><kbd>R</kbd> Reset</button><button id="pause"><kbd>P</kbd> Pause</button></div><div class="hint">DRAG TO MOVE · HOLD TO DRIBBLE FAST · RIGHT CLICK FOR HEIGHT</div></div>
+<p id="error" role="alert"></p>
+<section id="models" style="margin-top:40px;border-top:1px solid #ffffff20;padding-top:24px">
+<div style="font:11px monospace;letter-spacing:2px;color:#c7e37c;margin-bottom:14px">BLOOD × WASM · 3D MODELS</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px">
+<a href="anafol2.html" style="display:block;border:1px solid #ffffff24;border-radius:14px;padding:18px;background:#18231a;text-decoration:none;color:#eef0e2">
+  <div style="font:10px monospace;color:#c7e37c;letter-spacing:1.5px">OTOSAN 500 · 1971–1978</div>
+  <div style="font-size:22px;font-weight:800;letter-spacing:-1px;margin:6px 0">Anadol P2</div>
+  <div style="color:#9fb2a2;font-size:12px;line-height:1.5">Procedural Blood mesh: krem fiberglass kasa, tek kabin, krom ızgara, 4 çelik jant.</div>
+  <div style="font:10px monospace;color:#d5f17b;margin-top:12px">3D GÖRÜNTÜLEYİCİ ↗</div>
+</a>
+<a href="anadol.html" style="display:block;border:1px solid #ffffff24;border-radius:14px;padding:18px;background:#18231a;text-decoration:none;color:#eef0e2">
+  <div style="font:10px monospace;color:#c7e37c;letter-spacing:1.5px">EARLIER STUDY</div>
+  <div style="font-size:22px;font-weight:800;letter-spacing:-1px;margin:6px 0">Anadol P2 · v3</div>
+  <div style="color:#9fb2a2;font-size:12px;line-height:1.5">Önceki P2 kamyonet denemesi (birebir referans değil).</div>
+  <div style="font:10px monospace;color:#d5f17b;margin-top:12px">AÇ ↗</div>
+</a>
+<a href="dwarf.html" style="display:block;border:1px solid #ffffff24;border-radius:14px;padding:18px;background:#18231a;text-decoration:none;color:#eef0e2">
+  <div style="font:10px monospace;color:#c7e37c;letter-spacing:1.5px">ANIMATED BLOOD MODEL</div>
+  <div style="font-size:22px;font-weight:800;letter-spacing:-1px;margin:6px 0">Dwarf</div>
+  <div style="color:#9fb2a2;font-size:12px;line-height:1.5">Idle / nişan / ateş animasyonları; hepsi Blood/WASM içinde hesaplanıyor.</div>
+  <div style="font:10px monospace;color:#d5f17b;margin-top:12px">AÇ ↗</div>
+</a>
+</div>
+</section>
+
+<footer class="bottom"><div><b>PHYSICS IN BLOOD.</b> PIXELS ON CANVAS.</div><div>GRAVITY + ELASTICITY + YOU &nbsp; ↗</div></footer>
 </main><script type="module" src="game.js"></script></body></html>

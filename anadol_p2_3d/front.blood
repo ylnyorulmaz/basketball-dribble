@@ -1,0 +1,140 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Front fascia: trapezoidal chrome-trimmed grille with horizontal slats, two
+// round headlamps at the outer grille corners, small amber indicators below,
+// a simple chrome bumper, and the front number plate.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const GRILLE_X: f64 = 1.900
+const GRILLE_Y0: f64 = 0.560
+const GRILLE_Y1: f64 = 0.800
+const GRILLE_ZT: f64 = 0.345      // half width at the top (trapezoid)
+const GRILLE_ZB: f64 = 0.300      // half width at the bottom
+
+// Half width of the trapezoidal grille at height y.
+fn grille_w(y: f64) -> f64 {
+    let t = clamp01((y - GRILLE_Y0) / (GRILLE_Y1 - GRILLE_Y0))
+    GRILLE_ZB + (GRILLE_ZT - GRILLE_ZB) * t
+}
+
+fn build_grille(mut out: [f32], mut s: Mesh) {
+    // Dark recessed panel behind the slats.
+    s.ink = TRIM
+    face_out(mut out, mut s,
+        p(GRILLE_X - 0.030, GRILLE_Y0, -GRILLE_ZB), p(GRILLE_X - 0.030, GRILLE_Y1, -GRILLE_ZT),
+        p(GRILLE_X - 0.030, GRILLE_Y1, GRILLE_ZT), p(GRILLE_X - 0.030, GRILLE_Y0, GRILLE_ZB),
+        p(1.0, 0.0, 0.0), TRIM)
+    // Chrome surround: left, right, top and bottom bars following the taper.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(GRILLE_X, GRILLE_Y0, side*GRILLE_ZB), p(GRILLE_X, GRILLE_Y1, side*GRILLE_ZT),
+            p(GRILLE_X, GRILLE_Y1, side*(GRILLE_ZT+0.022)), p(GRILLE_X, GRILLE_Y0, side*(GRILLE_ZB+0.022)),
+            p(1.0, 0.0, 0.0), CHROME)
+    }
+    s.ink = CHROME
+    face_out(mut out, mut s,
+        p(GRILLE_X, GRILLE_Y1, -GRILLE_ZT-0.022), p(GRILLE_X, GRILLE_Y1, GRILLE_ZT+0.022),
+        p(GRILLE_X, GRILLE_Y1+0.022, GRILLE_ZT+0.022), p(GRILLE_X, GRILLE_Y1+0.022, -GRILLE_ZT-0.022),
+        p(1.0, 0.0, 0.0), CHROME)
+    face_out(mut out, mut s,
+        p(GRILLE_X, GRILLE_Y0-0.022, -GRILLE_ZB-0.022), p(GRILLE_X, GRILLE_Y0-0.022, GRILLE_ZB+0.022),
+        p(GRILLE_X, GRILLE_Y0, GRILLE_ZB+0.022), p(GRILLE_X, GRILLE_Y0, -GRILLE_ZB-0.022),
+        p(1.0, 0.0, 0.0), CHROME)
+    // Horizontal slats: 5 bright blades, slightly proud of the surround.
+    for k in 0..5 {
+        let y = GRILLE_Y0 + (GRILLE_Y1 - GRILLE_Y0) * (k.to_f64() + 0.5) / 5.0
+        let w = grille_w(y)
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(GRILLE_X+0.014, y-0.011, -w), p(GRILLE_X+0.014, y+0.011, -w),
+            p(GRILLE_X+0.014, y+0.011, w), p(GRILLE_X+0.014, y-0.011, w),
+            p(1.0, 0.0, 0.0), CHROME)
+        s.ink = CHROME_DARK
+        face_out(mut out, mut s,
+            p(GRILLE_X+0.006, y-0.016, -w), p(GRILLE_X+0.006, y-0.011, -w),
+            p(GRILLE_X+0.006, y-0.011, w), p(GRILLE_X+0.006, y-0.016, w),
+            p(1.0, 0.0, 0.0), CHROME_DARK)
+    }
+    // Central badge: a small bright lozenge with the maker's mark.
+    s.ink = CHROME
+    ellipsoid(mut out, mut s, p(GRILLE_X+0.026, 0.682, 0.0), 0.012, 0.046, 0.044, CHROME)
+    s.ink = CHROME_DARK
+    ellipsoid(mut out, mut s, p(GRILLE_X+0.036, 0.682, 0.0), 0.006, 0.026, 0.026, CHROME_DARK)
+}
+
+fn build_headlamps(mut out: [f32], mut s: Mesh) {
+    for side in [-1.0f64, 1.0f64] {
+        let lz = side * 0.560
+        let cx = 1.940
+        let cy = 0.742
+        // Chrome bezel, matte bowl, clear lens, bright centre bulb shield.
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(cx, cy, lz), 0.036, 0.128, 0.128, CHROME)
+        s.ink = TRIM
+        ellipsoid(mut out, mut s, p(cx+0.020, cy, lz), 0.030, 0.112, 0.112, TRIM)
+        s.ink = LENS_CLEAR
+        ellipsoid(mut out, mut s, p(cx+0.036, cy, lz), 0.022, 0.092, 0.092, LENS_CLEAR)
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(cx+0.050, cy, lz), 0.010, 0.030, 0.030, CHROME)
+        // Amber indicator under the lamp, outboard.
+        let sz = side * 0.610
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(1.905, 0.560, sz), 0.030, 0.048, 0.048, CHROME)
+        s.ink = LENS_AMBER
+        ellipsoid(mut out, mut s, p(1.921, 0.560, sz), 0.028, 0.038, 0.038, LENS_AMBER)
+        // Small clear parking lamp beside the grille.
+        s.ink = LENS_CLEAR
+        ellipsoid(mut out, mut s, p(1.960, 0.690, side*0.395), 0.016, 0.026, 0.026, LENS_CLEAR)
+    }
+}
+
+fn build_front_bumper(mut out: [f32], mut s: Mesh) {
+    // Simple chrome bumper: a bar with soft corners that wraps the nose.
+    let x: f64 = 1.925
+    let y: f64 = 0.452
+    for k in 0..16 {
+        let t = k.to_f64() / 16.0
+        let u = (k+1).to_f64() / 16.0
+        let z0 = -0.760 + 1.520 * t
+        let z1 = -0.760 + 1.520 * u
+        // Corner sweep: pull the bar back behind the wheel-arch line.
+        let d0 = clamp01((std.f64.abs(z0) - 0.620) / 0.175)
+        let d1 = clamp01((std.f64.abs(z1) - 0.620) / 0.175)
+        let x0 = x - 0.100 * d0 * d0
+        let x1 = x - 0.100 * d1 * d1
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(x0, y+0.050, z0), p(x1, y+0.050, z1),
+            p(x1, y-0.050, z1), p(x0, y-0.050, z0),
+            p(0.94, 0.10, 0.0), CHROME)
+        // Bright upper edge + shadowed lower lip.
+        s.ink = CHROME_DARK
+        face_out(mut out, mut s,
+            p(x0-0.004, y-0.050, z0), p(x1-0.004, y-0.050, z1),
+            p(x1-0.018, y-0.068, z1), p(x0-0.018, y-0.068, z0),
+            p(0.5, -0.6, 0.0), CHROME_DARK)
+    }
+    // Bumper overriders and bolts.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(1.942, 0.462, side*0.400), 0.028, 0.060, 0.036, CHROME)
+        s.ink = CHROME_DARK
+        ellipsoid(mut out, mut s, p(1.964, 0.462, side*0.400), 0.008, 0.038, 0.022, CHROME_DARK)
+    }
+    // Front number plate on a small bracket under the grille.
+    s.ink = PLATE
+    box(mut out, mut s, p(1.900, 0.560, 0.0), 0.010, 0.042, 0.180, PLATE)
+    s.ink = TRIM
+    box(mut out, mut s, p(1.910, 0.560, 0.0), 0.004, 0.034, 0.162, TRIM)
+    // A chrome strip across the bonnet's leading edge (grille top garnish).
+    s.ink = CHROME
+    box(mut out, mut s, p(1.895, 0.826, 0.0), 0.014, 0.012, 0.520, CHROME)
+}
+
+fn build_front(mut out: [f32], mut s: Mesh) {
+    build_grille(mut out, mut s)
+    build_headlamps(mut out, mut s)
+    build_front_bumper(mut out, mut s)
+}

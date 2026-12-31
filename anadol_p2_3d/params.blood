@@ -1,0 +1,75 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Palette + vehicle parameters. Everything is a named constant so the model can
+// be recoloured or rescaled in one place ("every part is parameterized").
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Retro pastel fibre-glass paints (linear RGB + material tag).
+// m: 0.50 = body paint (metallic-ish lacquer), 0.03 = wood, 0.02 = matte black
+// rubber/trim, 1.00 = chrome, 0.15 = lens, 0.85 = glass.
+const PAINT_CREAM: Ink = Ink { r:0.83, g:0.79, b:0.64, m:0.50 }
+const PAINT_MUSTARD: Ink = Ink { r:0.72, g:0.53, b:0.12, m:0.50 }
+const PAINT_SKY: Ink = Ink { r:0.28, g:0.55, b:0.72, m:0.50 }
+
+const BODY: Ink = Ink { r:0.83, g:0.79, b:0.64, m:0.50 }
+const BODY_DARK: Ink = Ink { r:0.43, g:0.40, b:0.32, m:0.50 }
+const BODY_LIGHT: Ink = Ink { r:0.90, g:0.87, b:0.74, m:0.50 }
+const CHROME: Ink = Ink { r:0.76, g:0.80, b:0.83, m:1.00 }
+const CHROME_DARK: Ink = Ink { r:0.30, g:0.34, b:0.37, m:0.90 }
+const RUBBER: Ink = Ink { r:0.018, g:0.019, b:0.021, m:0.02 }
+const TRIM: Ink = Ink { r:0.014, g:0.015, b:0.017, m:0.05 }
+const GLASS: Ink = Ink { r:0.045, g:0.10, b:0.115, m:0.85 }
+const GLASS_LIGHT: Ink = Ink { r:0.30, g:0.45, b:0.50, m:0.85 }
+const LENS_CLEAR: Ink = Ink { r:0.72, g:0.76, b:0.72, m:0.15 }
+const LENS_AMBER: Ink = Ink { r:0.78, g:0.36, b:0.045, m:0.15 }
+const LENS_RED: Ink = Ink { r:0.55, g:0.03, b:0.02, m:0.15 }
+const FLOOR_WOOD: Ink = Ink { r:0.29, g:0.20, b:0.10, m:0.03 }
+const PLATE: Ink = Ink { r:0.82, g:0.83, b:0.78, m:0.20 }
+const FRAME: Ink = Ink { r:0.045, g:0.050, b:0.055, m:0.60 }
+
+// ── Overall proportions (metres) ─────────────────────────────────────────────
+const LENGTH: f64 = 3.90          // bumper to bumper
+const WIDTH: f64 = 1.60           // body flank to flank (wheels poke past)
+const HEIGHT: f64 = 1.50          // ground to roof crown
+const WHEELBASE: f64 = 2.54
+const TRACK: f64 = 0.660          // half track: wheel centre |z| (tyre outer face 0.735, tucked inside the 0.782 arch lip)
+const WHEEL_R: f64 = 0.315
+const WHEEL_W: f64 = 0.150
+const AXLE_F: f64 = 1.24          // front axle x
+const AXLE_R: f64 = -1.30         // rear axle x  (1.24 + 1.30 = 2.54)
+
+// ── Body section line (Y) ────────────────────────────────────────────────────
+const Y_SILL: f64 = 0.33          // bottom of the body shell
+const Y_BELT: f64 = 0.86          // beltline / top of the doors
+const Y_BED_RAIL: f64 = 0.98      // cargo bed side wall top
+const Y_ROOF: f64 = 1.48          // roof crown
+const X_COWL: f64 = 0.86          // base of windscreen
+const X_NOSE: f64 = 1.90          // front panel (grille) plane
+const X_TAIL: f64 = -1.90         // tailgate plane
+const X_CAB_REAR: f64 = -0.62     // rear wall of the cab (bed starts here)
+
+// Half-width of the body at a given height: flat flanks with a rolled shoulder
+// and a slight tuck-under below the sill line.
+fn half_width(y: f64) -> f64 {
+    let shoulder = smooth((y - 0.78) / 0.10) * 0.035
+    let tuck = smooth((0.55 - y) / 0.26) * 0.035
+    0.770 - shoulder - tuck
+}
+// Plan view rounding of the nose and tail corners.
+fn end_pull(x: f64) -> f64 {
+    let n = clamp01((x - 1.52) / 0.43)
+    let t = clamp01((-1.52 - x) / 0.43)
+    0.10 * (n*n*n) + 0.10 * (t*t*t)
+}
+// Radius of the wheel-arch opening (cut in the flank) for a given x: returns
+// the y at which the flank must start, or the null threshold when outside.
+fn arch_cut(x: f64) -> f64 {
+    for axle in [AXLE_F, AXLE_R] {
+        let d = x - axle
+        if d > -0.365 && d < 0.365 {
+            return 0.315 + std.f64.sqrt(std.f64.max(0.0004, 0.365*0.365 - d*d))
+        }
+    }
+    0.0
+}

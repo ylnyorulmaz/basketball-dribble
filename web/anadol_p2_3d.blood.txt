@@ -1,0 +1,1239 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Rear cargo bed: separate boxy load box behind the cab with vertical side
+// fluting, a drop-down tailgate carrying a raised trim bar + "ANADOL" style
+// block lettering, and small vertical rectangular taillights in the corners.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BED_FLOOR: f64 = 0.700
+const BED_X0: f64 = -1.900       // tailgate plane (outer face)
+const BED_RIBS: u64 = 7          // fluting ribs per side
+
+fn build_cargo_bed(mut out: [f32], mut s: Mesh) {
+    // 1) Bed floor (timber slats across the load area).
+    for k in 0..7 {
+        let z0 = -0.600 + k.to_f64() * 0.171
+        let z1 = z0 + 0.152
+        s.ink = FLOOR_WOOD
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.020, BED_FLOOR, z0), p(BED_X0+0.020, BED_FLOOR, z0),
+            p(BED_X0+0.020, BED_FLOOR, z1), p(X_CAB_REAR-0.020, BED_FLOOR, z1),
+            p(0.0, 1.0, 0.0), FLOOR_WOOD)
+        s.ink = BODY_DARK
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.020, BED_FLOOR-0.004, z1), p(BED_X0+0.020, BED_FLOOR-0.004, z1),
+            p(BED_X0+0.020, BED_FLOOR-0.004, z1+0.014), p(X_CAB_REAR-0.020, BED_FLOOR-0.004, z1+0.014),
+            p(0.0, 1.0, 0.0), BODY_DARK)
+    }
+    // 2) Side walls: outer skin, inner wall, rolled top rail, vertical ribs.
+    for side in [-1.0f64, 1.0f64] {
+        let zo = 0.782
+        let zi = 0.720
+        // Outer skin (tail end slightly narrower: plan-view taper).
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.010, Y_BED_RAIL, side*zo),
+            p(BED_X0+0.010, Y_BED_RAIL, side*zo),
+            p(BED_X0+0.010, Y_SILL, side*zo),
+            p(X_CAB_REAR-0.010, Y_SILL, side*zo),
+            p(0.0, 0.0, side), BODY)
+        // Inner wall, facing the load area.
+        s.ink = BODY_DARK
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.010, Y_BED_RAIL-0.020, side*zi),
+            p(BED_X0+0.010, Y_BED_RAIL-0.020, side*zi),
+            p(BED_X0+0.010, BED_FLOOR, side*zi),
+            p(X_CAB_REAR-0.010, BED_FLOOR, side*zi),
+            p(0.0, 0.0, -side), BODY_DARK)
+        // Rolled top rail closing outer and inner walls.
+        s.ink = BODY_LIGHT
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.010, Y_BED_RAIL, side*zo), p(X_CAB_REAR-0.010, Y_BED_RAIL-0.020, side*(zi-0.004)),
+            p(BED_X0+0.010, Y_BED_RAIL-0.020, side*(zi-0.004)), p(BED_X0+0.010, Y_BED_RAIL, side*zo),
+            p(0.0, 1.0, 0.0), BODY_LIGHT)
+        // Vertical fluting ribs on the outer skin (pressed flat strips).
+        for k in 0..BED_RIBS {
+            let t = (k.to_f64() + 0.5) / BED_RIBS.to_f64()
+            let xr = (X_CAB_REAR - 0.070) + ((BED_X0 + 0.090) - (X_CAB_REAR - 0.070)) * t
+            s.ink = BODY_LIGHT
+            face_out(mut out, mut s,
+                p(xr+0.014, Y_BED_RAIL-0.020, side*(zo+0.004)),
+                p(xr-0.014, Y_BED_RAIL-0.020, side*(zo+0.004)),
+                p(xr-0.014, 0.430, side*(zo+0.004)),
+                p(xr+0.014, 0.430, side*(zo+0.004)),
+                p(0.0, 0.0, side), BODY_LIGHT)
+            s.ink = BODY_DARK
+            face_out(mut out, mut s,
+                p(xr-0.014, Y_BED_RAIL-0.020, side*(zo+0.004)),
+                p(xr-0.026, Y_BED_RAIL-0.020, side*(zo+0.002)),
+                p(xr-0.026, 0.430, side*(zo+0.002)),
+                p(xr-0.014, 0.430, side*(zo+0.004)),
+                p(0.0, 0.0, side), BODY_DARK)
+        }
+        // Wheel box inside the bed, over the rear axle.
+        s.ink = BODY_DARK
+        box(mut out, mut s, p(AXLE_R, (BED_FLOOR+0.860)*0.5, side*0.545), 0.250, 0.080, 0.100, BODY_DARK)
+        // Bed-side rail cap (bright trim along the top of the box).
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.020, Y_BED_RAIL+0.006, side*(zo-0.004)),
+            p(BED_X0+0.020, Y_BED_RAIL+0.006, side*(zo-0.004)),
+            p(BED_X0+0.020, Y_BED_RAIL+0.006, side*(zo-0.024)),
+            p(X_CAB_REAR-0.020, Y_BED_RAIL+0.006, side*(zo-0.024)),
+            p(0.0, 1.0, 0.0), CHROME)
+    }
+    // 3) Headboard: the cab's rear wall already closes the front of the bed;
+    //    this adds the internal board and the cab/bed joint strap.
+    s.ink = BODY_DARK
+    face_out(mut out, mut s,
+        p(X_CAB_REAR-0.020, Y_BED_RAIL, 0.700), p(X_CAB_REAR-0.020, Y_BED_RAIL, -0.700),
+        p(X_CAB_REAR-0.020, BED_FLOOR, -0.700), p(X_CAB_REAR-0.020, BED_FLOOR, 0.700),
+        p(-1.0, 0.0, 0.0), BODY_DARK)
+    // 4) Tailgate: closed drop-down panel, outer skin + inner face + trim bar
+    //    + raised block lettering.
+    s.ink = BODY
+    face_out(mut out, mut s,
+        p(BED_X0, Y_BED_RAIL-0.004, -0.760), p(BED_X0, Y_BED_RAIL-0.004, 0.760),
+        p(BED_X0, 0.400, 0.760), p(BED_X0, 0.400, -0.760),
+        p(-1.0, 0.0, 0.0), BODY)
+    s.ink = BODY_DARK
+    face_out(mut out, mut s,
+        p(BED_X0+0.016, Y_BED_RAIL-0.020, 0.744), p(BED_X0+0.016, Y_BED_RAIL-0.020, -0.744),
+        p(BED_X0+0.016, 0.420, -0.744), p(BED_X0+0.016, 0.420, 0.744),
+        p(1.0, 0.0, 0.0), BODY_DARK)
+    // Bright trim bar across the tailgate (the "ANADOL" style band).
+    s.ink = CHROME
+    face_out(mut out, mut s,
+        p(BED_X0-0.006, 0.845, -0.700), p(BED_X0-0.006, 0.845, 0.700),
+        p(BED_X0-0.006, 0.805, 0.700), p(BED_X0-0.006, 0.805, -0.700),
+        p(-1.0, 0.0, 0.0), CHROME)
+    // Raised block lettering "ANADOL": five chunky glyph blocks made of
+    // strokes on the tailgate above the trim bar, centred.
+    tailgate_letters(mut out, mut s)
+    // Tailgate hinges and latches.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME_DARK
+        box(mut out, mut s, p(BED_X0+0.040, Y_BED_RAIL-0.014, side*0.560), 0.030, 0.014, 0.028, CHROME_DARK)
+        box(mut out, mut s, p(BED_X0+0.034, 0.470, side*0.520), 0.022, 0.022, 0.030, CHROME_DARK)
+    }
+    // Taillights: small vertical rectangles in the rear corners.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = TRIM
+        box(mut out, mut s, p(BED_X0-0.004, 0.700, side*0.690), 0.020, 0.090, 0.042, TRIM)
+        s.ink = LENS_RED
+        box(mut out, mut s, p(BED_X0-0.010, 0.738, side*0.690), 0.010, 0.048, 0.034, LENS_RED)
+        s.ink = LENS_AMBER
+        box(mut out, mut s, p(BED_X0-0.010, 0.660, side*0.690), 0.010, 0.026, 0.034, LENS_AMBER)
+    }
+    // Number plate on the tailgate, low centre-left.
+    s.ink = PLATE
+    box(mut out, mut s, p(BED_X0-0.006, 0.560, -0.180), 0.008, 0.045, 0.165, PLATE)
+    s.ink = TRIM
+    box(mut out, mut s, p(BED_X0-0.014, 0.560, -0.180), 0.004, 0.036, 0.148, TRIM)
+}
+
+// Block-letter "ANADOL" cap height 60 mm, stroke 16 mm, on the tailgate face
+// (x = BED_X0 - 0.012, looking from behind: +z on the left when viewed rear).
+fn tailgate_letters(mut out: [f32], mut s: Mesh) {
+    let x: f64 = BED_X0 - 0.012
+    let y0: f64 = 0.878
+    let h: f64 = 0.060
+    let w: f64 = 0.046
+    let t: f64 = 0.015
+    let gap: f64 = 0.020
+    let n: f64 = 0.012
+    let total = 6.0 * w + 5.0 * gap
+    let x_off: f64 = -total * 0.5
+    for g in 0..6 {
+        let zc = x_off + w * 0.5
+        if g == 0 { letter_a(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 1 { letter_n(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 2 { letter_a(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 3 { letter_d(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 4 { letter_o(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 5 { letter_l(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        x_off += w + gap
+    }
+}
+// Each glyph is drawn as raised bars standing 12 mm proud of the tailgate.
+fn glyph_bar(mut out: [f32], mut s: Mesh, x: f64, y0: f64, y1: f64, z0: f64, z1: f64, t: f64) {
+    s.ink = CHROME
+    box(mut out, mut s, p(x - t*0.5, (y0+y1)*0.5, (z0+z1)*0.5), t*0.5, (y1-y0)*0.5, (z1-z0)*0.5, CHROME)
+}
+fn letter_a(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    let zc = c.z
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, zc-w*0.5, zc-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, zc+w*0.5-n, zc+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y+h-n, c.y+h, zc-w*0.5, zc+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y+h*0.42, c.y+h*0.42+n, zc-w*0.5, zc+w*0.5, t)
+}
+fn letter_n(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z-w*0.5, c.z-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z+w*0.5-n, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+n, c.z-w*0.5, c.z+w*0.5, t)
+}
+fn letter_d(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z-w*0.5, c.z-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+n, c.z-w*0.5, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y+h-n, c.y+h, c.z-w*0.5, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z+w*0.5-n, c.z+w*0.5, t)
+}
+fn letter_o(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z-w*0.5, c.z-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z+w*0.5-n, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+n, c.z-w*0.5, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y+h-n, c.y+h, c.z-w*0.5, c.z+w*0.5, t)
+}
+fn letter_l(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z-w*0.5, c.z-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+n, c.z-w*0.5, c.z+w*0.5, t)
+}
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cab: two-door glasshouse with a raked windscreen, thin A-pillars, quarter
+// (vent) windows, flat door panels with a horizontal body line, simple round
+// mirrors and a flat roof with a small rear overhang over the cab window.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const X_WT: f64 = 0.52      // windscreen top x
+const X_CAB_TOP_REAR: f64 = -0.585
+const Z_BELT: f64 = 0.665   // cab half-width at the beltline
+const Z_ROOF: f64 = 0.545   // half-width at the roof rail
+
+fn build_cab(mut out: [f32], mut s: Mesh) {
+    for side in [-1.0f64, 1.0f64] {
+        let sg = side
+        // 1) Door skin under the window (one flat panel, beltline up to sill).
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(X_COWL, Y_BELT, sg*Z_BELT), p(X_COWL, Y_BELT+0.055, sg*Z_BELT),
+            p(X_CAB_REAR, Y_BELT+0.055, sg*Z_BELT), p(X_CAB_REAR, Y_BELT, sg*Z_BELT),
+            p(0.0, 0.0, sg), BODY)
+        // 2) Sill strip: bright metal under the side glass.
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(X_WT-0.02, Y_BELT+0.052, sg*(Z_BELT+0.004)), p(X_WT-0.02, Y_BELT+0.066, sg*(Z_BELT+0.004)),
+            p(X_CAB_REAR+0.02, Y_BELT+0.066, sg*(Z_BELT+0.004)), p(X_CAB_REAR+0.02, Y_BELT+0.052, sg*(Z_BELT+0.004)),
+            p(0.0, 0.0, sg), CHROME)
+        // 3) A-pillar: thin, raked back from the cowl to the roof rail.
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(X_COWL-0.02, Y_BELT+0.055, sg*Z_BELT), p(X_WT+0.055, Y_ROOF-0.02, sg*Z_ROOF),
+            p(X_WT-0.010, Y_ROOF-0.02, sg*Z_ROOF), p(X_COWL-0.075, Y_BELT+0.055, sg*Z_BELT),
+            p(0.0, 0.0, sg), BODY)
+        // 4) B-pillar / cab rear corner post, leaning inboard towards the roof.
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(X_CAB_REAR, Y_BELT+0.055, sg*Z_BELT), p(X_CAB_REAR+0.085, Y_BELT+0.055, sg*Z_BELT),
+            p(X_CAB_TOP_REAR+0.085, Y_ROOF-0.02, sg*Z_ROOF), p(X_CAB_TOP_REAR, Y_ROOF-0.02, sg*Z_ROOF),
+            p(0.0, 0.0, sg), BODY)
+        // 5) Roof rail (the painted band above the side glass).
+        s.ink = BODY_LIGHT
+        face_out(mut out, mut s,
+            p(X_WT, Y_ROOF-0.005, sg*Z_ROOF), p(X_WT, Y_ROOF-0.035, sg*(Z_ROOF+0.005)),
+            p(X_CAB_TOP_REAR, Y_ROOF-0.035, sg*(Z_ROOF+0.005)), p(X_CAB_TOP_REAR, Y_ROOF-0.005, sg*Z_ROOF),
+            p(0.0, 0.9, sg), BODY_LIGHT)
+
+        // 6) Side glass: main window (trapezoid) + narrow vent window, divided
+        //    by a slim bright vertical divider. Inset from the pillars.
+        let wb0 = p(X_COWL-0.090, Y_BELT+0.070, sg*(Z_BELT-0.012))
+        let wt1 = p(X_WT-0.012, Y_ROOF-0.048, sg*(Z_ROOF-0.004))
+        let wt2 = p(X_CAB_TOP_REAR+0.100, Y_ROOF-0.048, sg*(Z_ROOF-0.004))
+        let wb1 = p(X_CAB_REAR+0.105, Y_BELT+0.070, sg*(Z_BELT-0.012))
+        s.ink = GLASS
+        face_out(mut out, mut s, wb0, wt1, wt2, wb1, p(0.0, 0.0, sg), GLASS)
+        // Vent window: the forward third of the side glass, split by a slim
+        // bright vertical divider bar (6 mm wide, 20 mm proud of the glass).
+        let dx = X_COWL - 0.285
+        s.ink = CHROME
+        box(mut out, mut s, p(dx, (Y_BELT+0.070 + Y_ROOF-0.050)*0.5, sg*(Z_BELT+0.004)), 0.006, (Y_ROOF-0.050-Y_BELT-0.070)*0.5, 0.010, CHROME)
+        // Window surround: a thin dark rubber gasket along the bottom edge of
+        // the side glass (a solid bar, not a zero-area strip).
+        s.ink = TRIM
+        box(mut out, mut s, p((X_COWL-0.090 + X_CAB_REAR+0.105)*0.5, Y_BELT+0.064, sg*(Z_BELT-0.010)),
+            (X_COWL-0.090 - (X_CAB_REAR+0.105))*0.5, 0.008, 0.008, TRIM)
+
+        // 7) Door furniture: bright handle, lock, shut lines and body side line.
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(X_CAB_REAR+0.190, Y_BELT-0.075, sg*(Z_BELT+0.006)), 0.055, 0.016, 0.020, CHROME)
+        s.ink = CHROME_DARK
+        ellipsoid(mut out, mut s, p(X_CAB_REAR+0.150, Y_BELT-0.075, sg*(Z_BELT+0.024)), 0.014, 0.014, 0.008, CHROME_DARK)
+        s.ink = BODY_DARK
+        // Door shut lines (front and rear edges of the door).
+        face_out(mut out, mut s,
+            p(X_COWL-0.070, Y_BELT+0.010, sg*(Z_BELT+0.001)), p(X_COWL-0.070, Y_BELT+0.048, sg*(Z_BELT+0.001)),
+            p(X_COWL-0.084, Y_BELT+0.048, sg*(Z_BELT+0.001)), p(X_COWL-0.084, Y_BELT+0.010, sg*(Z_BELT+0.001)),
+            p(0.0, 0.0, sg), BODY_DARK)
+        face_out(mut out, mut s,
+            p(X_CAB_REAR+0.020, Y_BELT+0.010, sg*(Z_BELT+0.001)), p(X_CAB_REAR+0.020, Y_BELT+0.048, sg*(Z_BELT+0.001)),
+            p(X_CAB_REAR+0.034, Y_BELT+0.048, sg*(Z_BELT+0.001)), p(X_CAB_REAR+0.034, Y_BELT+0.010, sg*(Z_BELT+0.001)),
+            p(0.0, 0.0, sg), BODY_DARK)
+        // Subtle horizontal body line along the flank (pressed crease).
+        s.ink = BODY_LIGHT
+        face_out(mut out, mut s,
+            p(1.52, 0.700, sg*0.784), p(1.52, 0.712, sg*0.784),
+            p(-1.52, 0.712, sg*0.784), p(-1.52, 0.700, sg*0.784),
+            p(0.0, 0.0, sg), BODY_LIGHT)
+        // 8) Simple round mirror on a short stalk, ahead of the A-pillar.
+        s.ink = CHROME
+        box(mut out, mut s, p(X_COWL+0.055, Y_BELT+0.085, sg*(Z_BELT+0.030)), 0.020, 0.012, 0.030, CHROME)
+        ellipsoid(mut out, mut s, p(X_COWL+0.075, Y_BELT+0.105, sg*(Z_BELT+0.086)), 0.018, 0.042, 0.042, CHROME)
+        ellipsoid(mut out, mut s, p(X_COWL+0.086, Y_BELT+0.105, sg*(Z_BELT+0.098)), 0.004, 0.030, 0.030, GLASS)
+    }
+
+    // Roof: gently crowned in five strips, with a small rear overhang.
+    s.ink = BODY
+    for k in 0..6 {
+        let t = k.to_f64() / 6.0
+        let u = (k+1).to_f64() / 6.0
+        let xa = X_CAB_TOP_REAR - 0.045 + (X_WT - X_CAB_TOP_REAR + 0.045) * t
+        let xb = X_CAB_TOP_REAR - 0.045 + (X_WT - X_CAB_TOP_REAR + 0.045) * u
+        let wa = Z_ROOF * std.f64.sqrt(std.f64.max(0.05, 1.0 - 0.70*(2.0*t-1.0)*(2.0*t-1.0)))
+        let wb = Z_ROOF * std.f64.sqrt(std.f64.max(0.05, 1.0 - 0.70*(2.0*u-1.0)*(2.0*u-1.0)))
+        let ya = Y_ROOF - 0.012 * (2.0*t-1.0)*(2.0*t-1.0)
+        let yb = Y_ROOF - 0.012 * (2.0*u-1.0)*(2.0*u-1.0)
+        quad_out(mut out, mut s, p(xa, ya, -wa), p(xa, ya, wa), p(xb, yb, wb), p(xb, yb, -wb))
+    }
+    // Rain gutters along both roof rails.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(X_WT, Y_ROOF-0.004, side*(Z_ROOF+0.006)), p(X_WT, Y_ROOF-0.016, side*(Z_ROOF+0.006)),
+            p(X_CAB_TOP_REAR-0.040, Y_ROOF-0.016, side*(Z_ROOF+0.006)), p(X_CAB_TOP_REAR-0.040, Y_ROOF-0.004, side*(Z_ROOF+0.006)),
+            p(0.0, 0.6, side), CHROME)
+    }
+
+    // Windscreen: raked from the cowl to the roof, 10 strips, with a bright
+    // surround and two wipers parked at the base.
+    for k in 0..10 {
+        let t = k.to_f64() / 10.0
+        let u = (k+1).to_f64() / 10.0
+        let xa = (X_COWL - 0.055) + ((X_WT + 0.030) - (X_COWL - 0.055)) * t
+        let xb = (X_COWL - 0.055) + ((X_WT + 0.030) - (X_COWL - 0.055)) * u
+        let ya = Y_BELT + 0.050 + (Y_ROOF - 0.030 - Y_BELT - 0.050) * t
+        let yb = Y_BELT + 0.050 + (Y_ROOF - 0.030 - Y_BELT - 0.050) * u
+        let wa = (Z_BELT - 0.080) + ((Z_ROOF - 0.070) - (Z_BELT - 0.080)) * t
+        let wb = (Z_BELT - 0.080) + ((Z_ROOF - 0.070) - (Z_BELT - 0.080)) * u
+        s.ink = GLASS
+        quad_out(mut out, mut s, p(xa, ya, -wa), p(xa, ya, wa), p(xb, yb, wb), p(xb, yb, -wb))
+        let _ = (xa, xb, ya, yb, wa, wb)
+    }
+    // Wipers: two slim dark blades parked at the screen base.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = TRIM
+        box(mut out, mut s, p(X_COWL-0.020, Y_BELT+0.062, side*0.255), 0.012, 0.006, 0.130, TRIM)
+        s.ink = CHROME_DARK
+        ellipsoid(mut out, mut s, p(X_COWL+0.010, Y_BELT+0.055, side*0.225), 0.016, 0.012, 0.018, CHROME_DARK)
+    }
+
+    // Rear cab wall with its window: closes the cabin behind the seats and
+    // gives the bed something to stand against.
+    s.ink = BODY
+    face_out(mut out, mut s,
+        p(X_CAB_REAR, Y_BELT, Z_BELT), p(X_CAB_REAR, Y_BELT, -Z_BELT),
+        p(X_CAB_TOP_REAR, Y_ROOF-0.030, -Z_ROOF), p(X_CAB_TOP_REAR, Y_ROOF-0.030, Z_ROOF),
+        p(-1.0, 0.0, 0.0), BODY)
+    s.ink = GLASS
+    let rw0 = Y_BELT + 0.075
+    let rw1 = Y_ROOF - 0.085
+    face_out(mut out, mut s,
+        p(X_CAB_REAR-0.004, rw0, 0.470), p(X_CAB_REAR-0.004, rw0, -0.470),
+        p(X_CAB_TOP_REAR-0.004, rw1, -0.430), p(X_CAB_TOP_REAR-0.004, rw1, 0.430),
+        p(-1.0, 0.0, 0.0), GLASS)
+    s.ink = CHROME
+    box(mut out, mut s, p(X_CAB_REAR-0.006, rw1+0.006, 0.0), 0.006, 0.010, 0.450, CHROME)
+    box(mut out, mut s, p(X_CAB_REAR-0.006, rw0-0.006, 0.0), 0.006, 0.010, 0.490, CHROME)
+}
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Anadol P2 (Otosan 500) pickup — procedural Blood geometry core.
+//
+// Coordinate system (metres):
+//   +X = front (nose), +Y = up, +Z = vehicle right, y=0 is the ground.
+//   Origin x=0 sits mid-wheelbase. Length ≈ 3.9 m, width ≈ 1.6 m, height ≈ 1.5 m.
+//
+// Output contract: a non-indexed triangle soup, 10 f32 per vertex:
+//   [px, py, pz, nx, ny, nz, r, g, b, material]
+// r,g,b are linear-ish sRGB paint values; material is a tag the viewer maps to
+// a PBR material (used by the Three.js viewer to pick metalness/roughness).
+// ─────────────────────────────────────────────────────────────────────────────
+
+@derive(Copy)
+pub struct P { x: f64, y: f64, z: f64 }
+@derive(Copy)
+pub struct Ink { r: f64, g: f64, b: f64, m: f64 }
+@derive(Copy)
+pub struct Mesh {
+    count: u64 = 0
+    overflow: bool = false
+    ink: Ink = Ink { r:0.0, g:0.0, b:0.0, m:0.0 }
+}
+
+fn p(x: f64, y: f64, z: f64) -> P { P { x:x, y:y, z:z } }
+fn add(a: P, b: P) -> P { p(a.x+b.x, a.y+b.y, a.z+b.z) }
+fn sub(a: P, b: P) -> P { p(a.x-b.x, a.y-b.y, a.z-b.z) }
+fn mul(a: P, s: f64) -> P { p(a.x*s, a.y*s, a.z*s) }
+fn cross(a: P, b: P) -> P { p(a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x) }
+fn dot(a: P, b: P) -> f64 { a.x*b.x+a.y*b.y+a.z*b.z }
+fn unit(a: P) -> P {
+    let d = std.f64.sqrt(dot(a,a))
+    if d < 0.00000001 { return p(0.0, 1.0, 0.0) }
+    mul(a, 1.0/d)
+}
+fn lerp(a: P, b: P, t: f64) -> P { p(a.x+(b.x-a.x)*t, a.y+(b.y-a.y)*t, a.z+(b.z-a.z)*t) }
+fn clamp01(v: f64) -> f64 { std.f64.min(1.0, std.f64.max(0.0, v)) }
+fn smooth(t: f64) -> f64 { let c = clamp01(t); c*c*(3.0-2.0*c) }
+
+fn vertex(mut out: [f32], mut s: Mesh, pos: P, n: P) {
+    if s.overflow { return }
+    let k = s.count * 10
+    if k + 9 >= out.len() { s.overflow = true; return }
+    out[k]   = pos.x.to_f32()
+    out[k+1] = pos.y.to_f32()
+    out[k+2] = pos.z.to_f32()
+    out[k+3] = n.x.to_f32()
+    out[k+4] = n.y.to_f32()
+    out[k+5] = n.z.to_f32()
+    out[k+6] = s.ink.r.to_f32()
+    out[k+7] = s.ink.g.to_f32()
+    out[k+8] = s.ink.b.to_f32()
+    out[k+9] = s.ink.m.to_f32()
+    s.count += 1
+}
+
+// Flat triangle: geometric normal, winding preserved as given (a,b,c CCW seen
+// from outside => normal points outward).
+fn tri(mut out: [f32], mut s: Mesh, a: P, b: P, c: P) {
+    let n = unit(cross(sub(b,a), sub(c,a)))
+    vertex(mut out, mut s, a, n)
+    vertex(mut out, mut s, b, n)
+    vertex(mut out, mut s, c, n)
+}
+
+// Convex quad given in CCW order (seen from outside): both triangles keep the
+// same winding, so their geometric normals agree with each other and with the
+// shading normals written by `face`/`quad_smooth`.
+fn quad(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P) {
+    tri(mut out, mut s, a, b, c)
+    tri(mut out, mut s, a, c, d)
+}
+
+// Winding-safe quad: both triangles share the quad's own outward normal, so
+// the stored normal always agrees with the geometric (CCW) normal.
+fn quad_out(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P) {
+    tri(mut out, mut s, a, b, c)
+    tri(mut out, mut s, a, c, d)
+}
+
+// Quad with explicit per-corner normals (smooth shading).
+fn quad_smooth(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P, na: P, nb: P, nc: P, nd: P) {
+    // Flip the corner order when the supplied normals point against the
+    // winding, so smooth surfaces stay outward-facing too.
+    if dot(cross(sub(b,a), sub(c,a)), na) > 0.0 {
+        vertex(mut out, mut s, a, na)
+        vertex(mut out, mut s, b, nb)
+        vertex(mut out, mut s, c, nc)
+        vertex(mut out, mut s, a, na)
+        vertex(mut out, mut s, c, nc)
+        vertex(mut out, mut s, d, nd)
+    } else {
+        vertex(mut out, mut s, a, na)
+        vertex(mut out, mut s, d, nd)
+        vertex(mut out, mut s, c, nc)
+        vertex(mut out, mut s, a, na)
+        vertex(mut out, mut s, c, nc)
+        vertex(mut out, mut s, b, nb)
+    }
+}
+
+// Flat rectangle with an explicit outward normal (normal of the plane, not
+// derived from the winding). Corner order must be CCW around `n`.
+fn face(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P, n: P, col: Ink) {
+    s.ink = col
+    let nn = unit(n)
+    vertex(mut out, mut s, a, nn)
+    vertex(mut out, mut s, b, nn)
+    vertex(mut out, mut s, c, nn)
+    vertex(mut out, mut s, a, nn)
+    vertex(mut out, mut s, c, nn)
+    vertex(mut out, mut s, d, nn)
+}
+
+
+// Flip a quad's winding when its geometric normal points the other way from
+// the intended outward normal. Keeps every part correct regardless of the
+// corner order its author happened to write.
+fn outward(a: P, b: P, c: P, n: P) -> bool {
+    let g = cross(sub(b,a), sub(c,a))
+    dot(g, n) > 0.0
+}
+
+// Emit a flat quad whose winding is guaranteed to match `n`.
+fn face_out(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P, n: P, col: Ink) {
+    let nn = unit(n)
+    s.ink = col
+    if outward(a, b, c, nn) {
+        put_quad(mut out, mut s, a, b, c, d, nn)
+    } else {
+        // Reverse: a, d, c, b
+        put_quad(mut out, mut s, a, d, c, b, nn)
+    }
+}
+fn put_quad(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P, nn: P) {
+    vertex(mut out, mut s, a, nn)
+    vertex(mut out, mut s, b, nn)
+    vertex(mut out, mut s, c, nn)
+    vertex(mut out, mut s, a, nn)
+    vertex(mut out, mut s, c, nn)
+    vertex(mut out, mut s, d, nn)
+}
+
+// Axis-aligned box, 6 outward faces, 12 triangles. Centre + half extents.
+fn box(mut out: [f32], mut s: Mesh, c: P, hx: f64, hy: f64, hz: f64, col: Ink) {
+    let x0 = c.x-hx
+    let x1 = c.x+hx
+    let y0 = c.y-hy
+    let y1 = c.y+hy
+    let z0 = c.z-hz
+    let z1 = c.z+hz
+    face_out(mut out, mut s, p(x1,y0,z0), p(x1,y1,z0), p(x1,y1,z1), p(x1,y0,z1), p(1.0,0.0,0.0), col)
+    face_out(mut out, mut s, p(x0,y0,z1), p(x0,y1,z1), p(x0,y1,z0), p(x0,y0,z0), p(-1.0,0.0,0.0), col)
+    face_out(mut out, mut s, p(x0,y1,z0), p(x0,y1,z1), p(x1,y1,z1), p(x1,y1,z0), p(0.0,1.0,0.0), col)
+    face_out(mut out, mut s, p(x0,y0,z1), p(x0,y0,z0), p(x1,y0,z0), p(x1,y0,z1), p(0.0,-1.0,0.0), col)
+    face_out(mut out, mut s, p(x0,y0,z1), p(x1,y0,z1), p(x1,y1,z1), p(x0,y1,z1), p(0.0,0.0,1.0), col)
+    face_out(mut out, mut s, p(x1,y0,z0), p(x0,y0,z0), p(x0,y1,z0), p(x1,y1,z0), p(0.0,0.0,-1.0), col)
+}
+
+// Low-poly ellipsoid with analytical normals: lamps, mirror heads, hub caps.
+fn ellipsoid(mut out: [f32], mut s: Mesh, c: P, sx: f64, sy: f64, sz: f64, col: Ink) {
+    s.ink = col
+    let nu: u64 = 18
+    let nv: u64 = 9
+    // Rows j = 0..nv-1 span the surface, but the first and last rows collapse to
+    // the poles (zero-area quads). Skip the degenerate triangles: build each
+    // quad from the four corners and only emit the half that has area.
+    for j in 0..nv {
+        let a = j.to_f64()/nv.to_f64()*3.141592653589793
+        let b = (j+1).to_f64()/nv.to_f64()*3.141592653589793
+        let row_a_zero = j == 0
+        let row_b_zero = j+1 == nv
+        for i in 0..nu {
+            let u = i.to_f64()/nu.to_f64()*6.283185307179586
+            let v = (i+1).to_f64()/nu.to_f64()*6.283185307179586
+            let a0 = p(c.x+sx*std.f64.sin(a)*std.f64.cos(u), c.y+sy*std.f64.cos(a), c.z+sz*std.f64.sin(a)*std.f64.sin(u))
+            let a1 = p(c.x+sx*std.f64.sin(b)*std.f64.cos(u), c.y+sy*std.f64.cos(b), c.z+sz*std.f64.sin(b)*std.f64.sin(u))
+            let b0 = p(c.x+sx*std.f64.sin(a)*std.f64.cos(v), c.y+sy*std.f64.cos(a), c.z+sz*std.f64.sin(a)*std.f64.sin(v))
+            let b1 = p(c.x+sx*std.f64.sin(b)*std.f64.cos(v), c.y+sy*std.f64.cos(b), c.z+sz*std.f64.sin(b)*std.f64.sin(v))
+            let n0 = unit(p((a0.x-c.x)/(sx*sx), (a0.y-c.y)/(sy*sy), (a0.z-c.z)/(sz*sz)))
+            let n1 = unit(p((a1.x-c.x)/(sx*sx), (a1.y-c.y)/(sy*sy), (a1.z-c.z)/(sz*sz)))
+            if row_a_zero {
+                // pole triangle: a0 == b0 -> corners (a0, b1, a1)
+                vertex(mut out, mut s, a0, n0)
+                vertex(mut out, mut s, b1, n1)
+                vertex(mut out, mut s, a1, n1)
+            } else if row_b_zero {
+                // pole triangle: a1 == b1 -> corners (a0, b0, a1)
+                vertex(mut out, mut s, a0, n0)
+                vertex(mut out, mut s, b0, n0)
+                vertex(mut out, mut s, a1, n1)
+            } else {
+                quad_smooth(mut out, mut s, a0, a1, b1, b0, n0, n1, n1, n0)
+            }
+        }
+    }
+}
+
+// Tube along the X axis (used for tyres and axles). Radius is the tyre radius;
+// the profile is a full closed cylinder with a rounded shoulder handled by
+// the caller (this is the tread band).
+fn tread(mut out: [f32], mut s: Mesh, c: P, r: f64, hw: f64, seg: u64) {
+    for i in 0..seg {
+        let a = i.to_f64()/seg.to_f64()*6.283185307179586
+        let b = (i+1).to_f64()/seg.to_f64()*6.283185307179586
+        let ca = std.f64.cos(a)
+        let sa = std.f64.sin(a)
+        let cb = std.f64.cos(b)
+        let sb = std.f64.sin(b)
+        let o0 = p(c.x-hw, c.y+r*ca, c.z+r*sa)
+        let o1 = p(c.x-hw, c.y+r*cb, c.z+r*sb)
+        let o2 = p(c.x+hw, c.y+r*cb, c.z+r*sb)
+        let o3 = p(c.x+hw, c.y+r*ca, c.z+r*sa)
+        let n0 = unit(p(0.0, ca, sa))
+        let n1 = unit(p(0.0, cb, sb))
+        quad_smooth(mut out, mut s, o0, o1, o2, o3, n0, n1, n1, n0)
+    }
+}
+
+// Helper: mirror a point across the centre plane (z -> -z).
+fn mir(a: P) -> P { p(a.x, a.y, -a.z) }
+// Helper: point on a circle in the YZ plane.
+fn circ(c: P, r: f64, ang: f64) -> P { p(c.x, c.y+r*std.f64.cos(ang), c.z+r*std.f64.sin(ang)) }
+namespace anadol_p2_3d
+test "cap sweep" {
+    provide { std.sys.Host } {
+        let cap = 250000u64
+        let data = Vec.filled<f32>(cap*10, 0.0)
+        let n = build(mut data)
+        std.sys.Stdio.eprintln("cap ${cap} n ${n}")
+        assert n > 0
+    }
+}
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Front fascia: trapezoidal chrome-trimmed grille with horizontal slats, two
+// round headlamps at the outer grille corners, small amber indicators below,
+// a simple chrome bumper, and the front number plate.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const GRILLE_X: f64 = 1.900
+const GRILLE_Y0: f64 = 0.560
+const GRILLE_Y1: f64 = 0.800
+const GRILLE_ZT: f64 = 0.345      // half width at the top (trapezoid)
+const GRILLE_ZB: f64 = 0.300      // half width at the bottom
+
+// Half width of the trapezoidal grille at height y.
+fn grille_w(y: f64) -> f64 {
+    let t = clamp01((y - GRILLE_Y0) / (GRILLE_Y1 - GRILLE_Y0))
+    GRILLE_ZB + (GRILLE_ZT - GRILLE_ZB) * t
+}
+
+fn build_grille(mut out: [f32], mut s: Mesh) {
+    // Dark recessed panel behind the slats.
+    s.ink = TRIM
+    face_out(mut out, mut s,
+        p(GRILLE_X - 0.030, GRILLE_Y0, -GRILLE_ZB), p(GRILLE_X - 0.030, GRILLE_Y1, -GRILLE_ZT),
+        p(GRILLE_X - 0.030, GRILLE_Y1, GRILLE_ZT), p(GRILLE_X - 0.030, GRILLE_Y0, GRILLE_ZB),
+        p(1.0, 0.0, 0.0), TRIM)
+    // Chrome surround: left, right, top and bottom bars following the taper.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(GRILLE_X, GRILLE_Y0, side*GRILLE_ZB), p(GRILLE_X, GRILLE_Y1, side*GRILLE_ZT),
+            p(GRILLE_X, GRILLE_Y1, side*(GRILLE_ZT+0.022)), p(GRILLE_X, GRILLE_Y0, side*(GRILLE_ZB+0.022)),
+            p(1.0, 0.0, 0.0), CHROME)
+    }
+    s.ink = CHROME
+    face_out(mut out, mut s,
+        p(GRILLE_X, GRILLE_Y1, -GRILLE_ZT-0.022), p(GRILLE_X, GRILLE_Y1, GRILLE_ZT+0.022),
+        p(GRILLE_X, GRILLE_Y1+0.022, GRILLE_ZT+0.022), p(GRILLE_X, GRILLE_Y1+0.022, -GRILLE_ZT-0.022),
+        p(1.0, 0.0, 0.0), CHROME)
+    face_out(mut out, mut s,
+        p(GRILLE_X, GRILLE_Y0-0.022, -GRILLE_ZB-0.022), p(GRILLE_X, GRILLE_Y0-0.022, GRILLE_ZB+0.022),
+        p(GRILLE_X, GRILLE_Y0, GRILLE_ZB+0.022), p(GRILLE_X, GRILLE_Y0, -GRILLE_ZB-0.022),
+        p(1.0, 0.0, 0.0), CHROME)
+    // Horizontal slats: 5 bright blades, slightly proud of the surround.
+    for k in 0..5 {
+        let y = GRILLE_Y0 + (GRILLE_Y1 - GRILLE_Y0) * (k.to_f64() + 0.5) / 5.0
+        let w = grille_w(y)
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(GRILLE_X+0.014, y-0.011, -w), p(GRILLE_X+0.014, y+0.011, -w),
+            p(GRILLE_X+0.014, y+0.011, w), p(GRILLE_X+0.014, y-0.011, w),
+            p(1.0, 0.0, 0.0), CHROME)
+        s.ink = CHROME_DARK
+        face_out(mut out, mut s,
+            p(GRILLE_X+0.006, y-0.016, -w), p(GRILLE_X+0.006, y-0.011, -w),
+            p(GRILLE_X+0.006, y-0.011, w), p(GRILLE_X+0.006, y-0.016, w),
+            p(1.0, 0.0, 0.0), CHROME_DARK)
+    }
+    // Central badge: a small bright lozenge with the maker's mark.
+    s.ink = CHROME
+    ellipsoid(mut out, mut s, p(GRILLE_X+0.026, 0.682, 0.0), 0.012, 0.046, 0.044, CHROME)
+    s.ink = CHROME_DARK
+    ellipsoid(mut out, mut s, p(GRILLE_X+0.036, 0.682, 0.0), 0.006, 0.026, 0.026, CHROME_DARK)
+}
+
+fn build_headlamps(mut out: [f32], mut s: Mesh) {
+    for side in [-1.0f64, 1.0f64] {
+        let lz = side * 0.560
+        let cx = 1.940
+        let cy = 0.742
+        // Chrome bezel, matte bowl, clear lens, bright centre bulb shield.
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(cx, cy, lz), 0.036, 0.128, 0.128, CHROME)
+        s.ink = TRIM
+        ellipsoid(mut out, mut s, p(cx+0.020, cy, lz), 0.030, 0.112, 0.112, TRIM)
+        s.ink = LENS_CLEAR
+        ellipsoid(mut out, mut s, p(cx+0.036, cy, lz), 0.022, 0.092, 0.092, LENS_CLEAR)
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(cx+0.050, cy, lz), 0.010, 0.030, 0.030, CHROME)
+        // Amber indicator under the lamp, outboard.
+        let sz = side * 0.610
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(1.905, 0.560, sz), 0.030, 0.048, 0.048, CHROME)
+        s.ink = LENS_AMBER
+        ellipsoid(mut out, mut s, p(1.921, 0.560, sz), 0.028, 0.038, 0.038, LENS_AMBER)
+        // Small clear parking lamp beside the grille.
+        s.ink = LENS_CLEAR
+        ellipsoid(mut out, mut s, p(1.960, 0.690, side*0.395), 0.016, 0.026, 0.026, LENS_CLEAR)
+    }
+}
+
+fn build_front_bumper(mut out: [f32], mut s: Mesh) {
+    // Simple chrome bumper: a bar with soft corners that wraps the nose.
+    let x: f64 = 1.925
+    let y: f64 = 0.452
+    for k in 0..16 {
+        let t = k.to_f64() / 16.0
+        let u = (k+1).to_f64() / 16.0
+        let z0 = -0.760 + 1.520 * t
+        let z1 = -0.760 + 1.520 * u
+        // Corner sweep: pull the bar back behind the wheel-arch line.
+        let d0 = clamp01((std.f64.abs(z0) - 0.620) / 0.175)
+        let d1 = clamp01((std.f64.abs(z1) - 0.620) / 0.175)
+        let x0 = x - 0.100 * d0 * d0
+        let x1 = x - 0.100 * d1 * d1
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(x0, y+0.050, z0), p(x1, y+0.050, z1),
+            p(x1, y-0.050, z1), p(x0, y-0.050, z0),
+            p(0.94, 0.10, 0.0), CHROME)
+        // Bright upper edge + shadowed lower lip.
+        s.ink = CHROME_DARK
+        face_out(mut out, mut s,
+            p(x0-0.004, y-0.050, z0), p(x1-0.004, y-0.050, z1),
+            p(x1-0.018, y-0.068, z1), p(x0-0.018, y-0.068, z0),
+            p(0.5, -0.6, 0.0), CHROME_DARK)
+    }
+    // Bumper overriders and bolts.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(1.942, 0.462, side*0.400), 0.028, 0.060, 0.036, CHROME)
+        s.ink = CHROME_DARK
+        ellipsoid(mut out, mut s, p(1.964, 0.462, side*0.400), 0.008, 0.038, 0.022, CHROME_DARK)
+    }
+    // Front number plate on a small bracket under the grille.
+    s.ink = PLATE
+    box(mut out, mut s, p(1.900, 0.560, 0.0), 0.010, 0.042, 0.180, PLATE)
+    s.ink = TRIM
+    box(mut out, mut s, p(1.910, 0.560, 0.0), 0.004, 0.034, 0.162, TRIM)
+    // A chrome strip across the bonnet's leading edge (grille top garnish).
+    s.ink = CHROME
+    box(mut out, mut s, p(1.895, 0.826, 0.0), 0.014, 0.012, 0.520, CHROME)
+}
+
+fn build_front(mut out: [f32], mut s: Mesh) {
+    build_grille(mut out, mut s)
+    build_headlamps(mut out, mut s)
+    build_front_bumper(mut out, mut s)
+}
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Entry point: assembles the Anadol P2 pickup from its modules and exports the
+// triangle buffer to the browser.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// 800k vertices (8 MB) is well above the ~66k the model needs; the wasm
+// allocator needs a buffer this large to avoid a failed grow in the build.
+const CAP_VERTICES: u64 = 800000
+
+pub fn build(mut out: [f32]) -> u64 {
+    let s = Mesh {}
+    build_lower_shell(mut out, mut s)
+    build_cab(mut out, mut s)
+    build_cargo_bed(mut out, mut s)
+    build_front(mut out, mut s)
+    build_wheels(mut out, mut s)
+    build_chassis(mut out, mut s)
+    build_rear_bumpers(mut out, mut s)
+    if s.overflow { return 0 }
+    s.count
+}
+
+@export("anadol_capacity")
+pub fn anadol_capacity() -> u32 { CAP_VERTICES.to_u32() }
+
+@export("anadol_version")
+pub fn anadol_version() -> u32 { 1 }
+
+// The caller allocates CAP_VERTICES*10 f32 and passes the buffer in. Returns
+// the VERTEX count (not triangles): the JS viewer uploads `count * 10` floats.
+@export("anadol_model")
+pub fn anadol_model(mut out: [f32]) -> u32 { build(mut out).to_u32() }
+
+pub fn main() {}
+
+// ── Property tests ───────────────────────────────────────────────────────────
+
+// Every triangle carries a unit-length normal and finite coordinates, and the
+// winding agrees with the stored normal: dot(n, cross(b-a, c-a)) > 0 means the
+// triangle's own outward normal points the same way the shading normal does.
+test "normals are unit length and winding is outward" {
+    provide { std.sys.Host } {
+        let data = Vec.filled<f32>(CAP_VERTICES*10, 0.0)
+        let n = build(mut data)
+        assert n > 30000
+        assert n % 3 == 0
+        let bad = 0u64
+        for t in 0..n/3 {
+            let i = t * 30
+            let ax = data[i].to_f64()
+            let ay = data[i+1].to_f64()
+            let az = data[i+2].to_f64()
+            let bx = data[i+10].to_f64()
+            let by = data[i+11].to_f64()
+            let bz = data[i+12].to_f64()
+            let cx = data[i+20].to_f64()
+            let cy = data[i+21].to_f64()
+            let cz = data[i+22].to_f64()
+            let nx = data[i+3].to_f64()
+            let ny = data[i+4].to_f64()
+            let nz = data[i+5].to_f64()
+            let len = std.f64.sqrt(nx*nx + ny*ny + nz*nz)
+            if len < 0.98 || len > 1.02 { bad += 1 }
+            let ux = bx-ax
+            let uy = by-ay
+            let uz = bz-az
+            let vx = cx-ax
+            let vy = cy-ay
+            let vz = cz-az
+            let gx = uy*vz - uz*vy
+            let gy = uz*vx - ux*vz
+            let gz = ux*vy - uy*vx
+            let d = gx*nx + gy*ny + gz*nz
+            if d <= 0.0 || d.is_nan() { bad += 1 }
+        }
+        std.sys.Stdio.eprintln("winding/normal violations: ${bad} of ${n/3}")
+        assert bad == 0
+    }
+}
+
+// Bounding box: overall length ≈ 3.9 m, width ≈ 1.6 m, height ≈ 1.5 m, tyres
+// on the ground (min y ≈ 0) and the body symmetric about the centre plane.
+test "bounding box matches the compact 1970s pickup" {
+    provide { std.sys.Host } {
+        let data = Vec.filled<f32>(CAP_VERTICES*10, 0.0)
+        let n = build(mut data)
+        assert n > 0
+        let xmin = 9.0
+        let xmax = -9.0
+        let ymin = 9.0
+        let ymax = -9.0
+        let zmin = 9.0
+        let zmax = -9.0
+        for i in 0..n {
+            let x = data[i*10].to_f64()
+            let y = data[i*10+1].to_f64()
+            let z = data[i*10+2].to_f64()
+            if x < xmin { xmin = x }
+            if x > xmax { xmax = x }
+            if y < ymin { ymin = y }
+            if y > ymax { ymax = y }
+            if z < zmin { zmin = z }
+            if z > zmax { zmax = z }
+        }
+        let length = xmax - xmin
+        let width = zmax - zmin
+        let height = ymax - ymin
+        std.sys.Stdio.eprintln("bbox x ${xmin}..${xmax}  y ${ymin}..${ymax}  z ${zmin}..${zmax}")
+        std.sys.Stdio.eprintln("length ${length} width ${width} height ${height}")
+        assert length > 3.75 && length < 4.10
+        assert width > 1.50 && width < 1.80
+        assert height > 1.40 && height < 1.56
+        assert ymin > -0.03 && ymin < 0.05
+        assert std.f64.abs(zmin + zmax) < 0.03
+    }
+}
+Package {
+    name: "anadol_p2_3d"
+    version: "0.1.0"
+    entry: "anadol_p2_3d.main"
+    ffi: Ffi { symbols: ["anadol_model", "anadol_capacity", "anadol_version"] }
+}
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Palette + vehicle parameters. Everything is a named constant so the model can
+// be recoloured or rescaled in one place ("every part is parameterized").
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Retro pastel fibre-glass paints (linear RGB + material tag).
+// m: 0.50 = body paint (metallic-ish lacquer), 0.03 = wood, 0.02 = matte black
+// rubber/trim, 1.00 = chrome, 0.15 = lens, 0.85 = glass.
+const PAINT_CREAM: Ink = Ink { r:0.83, g:0.79, b:0.64, m:0.50 }
+const PAINT_MUSTARD: Ink = Ink { r:0.72, g:0.53, b:0.12, m:0.50 }
+const PAINT_SKY: Ink = Ink { r:0.28, g:0.55, b:0.72, m:0.50 }
+
+const BODY: Ink = Ink { r:0.83, g:0.79, b:0.64, m:0.50 }
+const BODY_DARK: Ink = Ink { r:0.43, g:0.40, b:0.32, m:0.50 }
+const BODY_LIGHT: Ink = Ink { r:0.90, g:0.87, b:0.74, m:0.50 }
+const CHROME: Ink = Ink { r:0.76, g:0.80, b:0.83, m:1.00 }
+const CHROME_DARK: Ink = Ink { r:0.30, g:0.34, b:0.37, m:0.90 }
+const RUBBER: Ink = Ink { r:0.018, g:0.019, b:0.021, m:0.02 }
+const TRIM: Ink = Ink { r:0.014, g:0.015, b:0.017, m:0.05 }
+const GLASS: Ink = Ink { r:0.045, g:0.10, b:0.115, m:0.85 }
+const GLASS_LIGHT: Ink = Ink { r:0.30, g:0.45, b:0.50, m:0.85 }
+const LENS_CLEAR: Ink = Ink { r:0.72, g:0.76, b:0.72, m:0.15 }
+const LENS_AMBER: Ink = Ink { r:0.78, g:0.36, b:0.045, m:0.15 }
+const LENS_RED: Ink = Ink { r:0.55, g:0.03, b:0.02, m:0.15 }
+const FLOOR_WOOD: Ink = Ink { r:0.29, g:0.20, b:0.10, m:0.03 }
+const PLATE: Ink = Ink { r:0.82, g:0.83, b:0.78, m:0.20 }
+const FRAME: Ink = Ink { r:0.045, g:0.050, b:0.055, m:0.60 }
+
+// ── Overall proportions (metres) ─────────────────────────────────────────────
+const LENGTH: f64 = 3.90          // bumper to bumper
+const WIDTH: f64 = 1.60           // body flank to flank (wheels poke past)
+const HEIGHT: f64 = 1.50          // ground to roof crown
+const WHEELBASE: f64 = 2.54
+const TRACK: f64 = 0.660          // half track: wheel centre |z| (tyre outer face 0.735, tucked inside the 0.782 arch lip)
+const WHEEL_R: f64 = 0.315
+const WHEEL_W: f64 = 0.150
+const AXLE_F: f64 = 1.24          // front axle x
+const AXLE_R: f64 = -1.30         // rear axle x  (1.24 + 1.30 = 2.54)
+
+// ── Body section line (Y) ────────────────────────────────────────────────────
+const Y_SILL: f64 = 0.33          // bottom of the body shell
+const Y_BELT: f64 = 0.86          // beltline / top of the doors
+const Y_BED_RAIL: f64 = 0.98      // cargo bed side wall top
+const Y_ROOF: f64 = 1.48          // roof crown
+const X_COWL: f64 = 0.86          // base of windscreen
+const X_NOSE: f64 = 1.90          // front panel (grille) plane
+const X_TAIL: f64 = -1.90         // tailgate plane
+const X_CAB_REAR: f64 = -0.62     // rear wall of the cab (bed starts here)
+
+// Half-width of the body at a given height: flat flanks with a rolled shoulder
+// and a slight tuck-under below the sill line.
+fn half_width(y: f64) -> f64 {
+    let shoulder = smooth((y - 0.78) / 0.10) * 0.035
+    let tuck = smooth((0.55 - y) / 0.26) * 0.035
+    0.770 - shoulder - tuck
+}
+// Plan view rounding of the nose and tail corners.
+fn end_pull(x: f64) -> f64 {
+    let n = clamp01((x - 1.52) / 0.43)
+    let t = clamp01((-1.52 - x) / 0.43)
+    0.10 * (n*n*n) + 0.10 * (t*t*t)
+}
+// Radius of the wheel-arch opening (cut in the flank) for a given x: returns
+// the y at which the flank must start, or the null threshold when outside.
+fn arch_cut(x: f64) -> f64 {
+    for axle in [AXLE_F, AXLE_R] {
+        let d = x - axle
+        if d > -0.365 && d < 0.365 {
+            return 0.315 + std.f64.sqrt(std.f64.max(0.0004, 0.365*0.365 - d*d))
+        }
+    }
+    0.0
+}
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Lower body shell: sills, doors, bonnet, wheel arch openings and the rolled
+// shoulders that tie the cab and the bed together.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// One flank side (+1 = right, -1 = left) built from longitudinal strips. The
+// strip list is generated once so the two sides stay exact mirrors.
+fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
+    let n: u64 = 96
+    let x0: f64 = -1.985
+    let x1: f64 = 1.975
+    for k in 0..n {
+        let xa = x0 + (x1-x0) * k.to_f64() / n.to_f64()
+        let xb = x0 + (x1-x0) * (k+1).to_f64() / n.to_f64()
+        let xm = (xa + xb) * 0.5
+        let ca = arch_cut(xa)
+        let cb = arch_cut(xb)
+        let cm = arch_cut(xm)
+        // Height range of this strip: full sill->belt, or from the arch lip up.
+        let ya = if ca > 0.0 { ca } else { Y_SILL }
+        let yb = if cb > 0.0 { cb } else { Y_SILL }
+        // Plan-view rounding: pull the flank in at the nose and at the tail.
+        let pa = end_pull(xa)
+        let pb = end_pull(xb)
+        let za0 = side * (half_width(ya) - pa)
+        let za1 = side * (half_width(Y_BELT) - pa)
+        let zb0 = side * (half_width(yb) - pb)
+        let zb1 = side * (half_width(Y_BELT) - pb)
+        s.ink = BODY
+        if cm < 0.001 {
+            // Full panel outside the arches.
+            if side > 0.0 { quad_out(mut out, mut s, p(xa,ya,za0), p(xb,yb,zb0), p(xb,Y_BELT,zb1), p(xa,Y_BELT,za1)) }
+            else { quad_out(mut out, mut s, p(xa,ya,za0), p(xa,Y_BELT,za1), p(xb,Y_BELT,zb1), p(xb,yb,zb0)) }
+        } else {
+            // Above the arch crown: a narrow sliver still closes the shoulder.
+            if side > 0.0 { quad_out(mut out, mut s, p(xa,ya,za0), p(xb,yb,zb0), p(xb,Y_BELT,zb1), p(xa,Y_BELT,za1)) }
+            else { quad_out(mut out, mut s, p(xa,ya,za0), p(xa,Y_BELT,za1), p(xb,Y_BELT,zb1), p(xb,yb,zb0)) }
+        }
+        // Rolled shoulder: the beltline turns inboard towards the top surface.
+        s.ink = BODY_LIGHT
+        let ra = side * (half_width(Y_BELT) - pa - 0.012)
+        let rb = side * (half_width(Y_BELT) - pb - 0.012)
+        let na = p(0.0, 0.55, side)
+        let nb = p(0.0, 0.55, side)
+        let _ = (ra, rb, na, nb)
+    }
+    // Arch lips: a bright rolled edge around both openings (quarter arcs).
+    for axle in [AXLE_F, AXLE_R] {
+        for k in 0..26 {
+            let a = k.to_f64() / 26.0 * 3.141592653589793
+            let b = (k+1).to_f64() / 26.0 * 3.141592653589793
+            let p0 = p(axle + 0.365*std.f64.cos(a), 0.315 + 0.365*std.f64.sin(a), side*0.760)
+            let p1 = p(axle + 0.365*std.f64.cos(b), 0.315 + 0.365*std.f64.sin(b), side*0.760)
+            let p2 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.760)
+            let p3 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.760)
+            s.ink = BODY_LIGHT
+            if side > 0.0 { face_out(mut out, mut s, p0, p1, p2, p3, p(0.0,0.0,side), BODY_LIGHT) }
+            else { face_out(mut out, mut s, p1, p0, p3, p2, p(0.0,0.0,side), BODY_LIGHT) }
+        }
+    }
+}
+
+// Front apron: closes the shell ahead of the front wheels and carries the
+// grille, headlamps and bumper.
+fn build_front_apron(mut out: [f32], mut s: Mesh) {
+    // Lower valance below the grille (a shallow box closing the nose).
+    s.ink = BODY
+    box(mut out, mut s, p(1.905, 0.42, 0.0), 0.085, 0.10, 0.735, BODY)
+    // Panel from the grille bottom up to the bonnet leading edge.
+    face_out(mut out, mut s, p(1.985,0.52,-0.76), p(1.985,0.80,-0.76), p(1.985,0.80,0.76), p(1.985,0.52,0.76), p(1.0,0.0,0.0), BODY)
+    // Rounded corners: four corner fillets between the nose and the flanks.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(1.99, 0.52, side*0.760), p(1.99, 0.80, side*0.760),
+            p(1.905, 0.80, side*0.760), p(1.905, 0.52, side*0.760),
+            p(0.72, 0.0, side*0.69), BODY)
+    }
+}
+
+// Bonnet: crowned from the windscreen base to the nose, with a central crease.
+fn build_hood(mut out: [f32], mut s: Mesh) {
+    let nx: u64 = 30
+    let nz: u64 = 18
+    for i in 0..nx {
+        let t = i.to_f64() / nx.to_f64()
+        let u = (i+1).to_f64() / nx.to_f64()
+        let xa = X_COWL + (X_NOSE - X_COWL) * t
+        let xb = X_COWL + (X_NOSE - X_COWL) * u
+        let ya = hood_height(xa)
+        let yb = hood_height(xb)
+        let wa = hood_half(xa)
+        let wb = hood_half(xb)
+        for j in 0..nz {
+            let a = -1.0 + 2.0 * j.to_f64() / nz.to_f64()
+            let b = -1.0 + 2.0 * (j+1).to_f64() / nz.to_f64()
+            let p0 = p(xa, ya + hood_crown(a), wa*a)
+            let p1 = p(xa, ya + hood_crown(b), wa*b)
+            let p2 = p(xb, yb + hood_crown(b), wb*b)
+            let p3 = p(xb, yb + hood_crown(a), wb*a)
+            let n0 = unit(p(hood_slope(xa), 1.0, 0.45*a))
+            let n1 = unit(p(hood_slope(xa), 1.0, 0.45*b))
+            let n2 = unit(p(hood_slope(xb), 1.0, 0.45*b))
+            let n3 = unit(p(hood_slope(xb), 1.0, 0.45*a))
+            s.ink = BODY
+            quad_smooth(mut out, mut s, p0, p1, p2, p3, n0, n1, n2, n3)
+        }
+    }
+    // Central crease: a fine raised spine along the centre line.
+    for k in 0..24 {
+        let t = k.to_f64() / 24.0
+        let u = (k+1).to_f64() / 24.0
+        let xa = X_COWL + (X_NOSE - X_COWL) * t
+        let xb = X_COWL + (X_NOSE - X_COWL) * u
+        let ya = hood_height(xa) + hood_crown(0.0) + 0.006
+        let yb = hood_height(xb) + hood_crown(0.0) + 0.006
+        s.ink = BODY_LIGHT
+        face_out(mut out, mut s,
+            p(xa, ya, 0.0), p(xb, yb, 0.0), p(xb, yb - 0.008, 0.014), p(xa, ya - 0.008, 0.014),
+            p(0.0, 1.0, 0.15), BODY_LIGHT)
+    }
+    // Shut line where the bonnet meets the front wings (both sides): a thin
+    // dark bead sitting 3 mm proud of the panel, 20 segments per side.
+    for side in [-1.0f64, 1.0f64] {
+        for k in 0..20 {
+            let t0 = k.to_f64() / 20.0
+            let t1 = (k+1).to_f64() / 20.0
+            let xa = X_COWL + (X_NOSE - X_COWL) * t0
+            let xb = X_COWL + (X_NOSE - X_COWL) * t1
+            let za = hood_half(xa) * side
+            let zb = hood_half(xb) * side
+            let ya = hood_height(xa) + 0.004
+            let yb = hood_height(xb) + 0.004
+            s.ink = BODY_DARK
+            // top face of the bead
+            quad_out(mut out, mut s,
+                p(xa, ya+0.004, za), p(xb, yb+0.004, zb),
+                p(xb, yb+0.004, zb - side*0.014), p(xa, ya+0.004, za - side*0.014))
+        }
+    }
+}
+
+// Bonnet height along the centre line: rises from the cowl, then falls to the
+// nose; +0.02 belly keeps it from looking like a plank.
+fn hood_height(x: f64) -> f64 {
+    let t = clamp01((x - X_COWL) / (X_NOSE - X_COWL))
+    0.885 + 0.028 * std.f64.sin(t * 3.141592653589793) - 0.062 * t*t
+}
+// Bonnet crown across its width (max at the centre, zero at the wings).
+fn hood_crown(u: f64) -> f64 {
+    let k = 1.0 - u*u
+    0.045 * k * k
+}
+// Small slope term so the shading follows the falling nose.
+fn hood_slope(x: f64) -> f64 {
+    let t = clamp01((x - X_COWL) / (X_NOSE - X_COWL))
+    -0.30 * t
+}
+// Half-width of the bonnet at x (narrows towards the nose).
+fn hood_half(x: f64) -> f64 {
+    let t = clamp01((x - X_COWL) / (X_NOSE - X_COWL))
+    0.700 - 0.055 * t*t
+}
+
+// Floor pan + sills: closes the underside and gives the body a solid bottom.
+fn build_underbody(mut out: [f32], mut s: Mesh) {
+    s.ink = TRIM
+    face_out(mut out, mut s, p(-2.00, 0.325, -0.700), p(2.00, 0.325, -0.700), p(2.00, 0.325, 0.700), p(-2.00, 0.325, 0.700), p(0.0,-1.0,0.0), TRIM)
+    // Sills: painted rocker panels under the doors, between the arches.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = BODY_DARK
+        box(mut out, mut s, p(0.0, 0.352, side*0.762), 0.760, 0.030, 0.020, BODY_DARK)
+    }
+}
+
+fn build_lower_shell(mut out: [f32], mut s: Mesh) {
+    build_flank(mut out, mut s, 1.0)
+    build_flank(mut out, mut s, -1.0)
+    build_front_apron(mut out, mut s)
+    build_hood(mut out, mut s)
+    build_underbody(mut out, mut s)
+}
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Wheels, chassis and bumpers: four classic steel wheels with chrome hub caps
+// on narrow tyres, tucked inside the rounded wheel arches, over a visible dark
+// ladder-frame chassis with a simple rear bumperette pair.
+//
+// The wheel's rotation axis is Z: the circle lies in the XY plane and the tyre
+// width is along Z.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const HUB_R: f64 = 0.205        // steel rim radius
+const CAP_R: f64 = 0.105        // chrome hub cap radius
+
+// Tread band: a cylinder whose axis is Z (revolution about the z axis).
+fn tread_z(mut out: [f32], mut s: Mesh, c: P, r: f64, hw: f64, seg: u64) {
+    for i in 0..seg {
+        let a = i.to_f64()/seg.to_f64()*6.283185307179586
+        let b = (i+1).to_f64()/seg.to_f64()*6.283185307179586
+        let ca = std.f64.cos(a)
+        let sa = std.f64.sin(a)
+        let cb = std.f64.cos(b)
+        let sb = std.f64.sin(b)
+        let o0 = p(c.x + r*sa, c.y + r*ca, c.z - hw)
+        let o1 = p(c.x + r*sb, c.y + r*cb, c.z - hw)
+        let o2 = p(c.x + r*sb, c.y + r*cb, c.z + hw)
+        let o3 = p(c.x + r*sa, c.y + r*ca, c.z + hw)
+        let n0 = unit(p(sa, ca, 0.0))
+        let n1 = unit(p(sb, cb, 0.0))
+        quad_smooth(mut out, mut s, o0, o1, o2, o3, n0, n1, n1, n0)
+    }
+}
+
+// One wheel centred on (axle_x, WHEEL_R, side*TRACK); `side` ±1 picks the
+// outboard face that carries the steel rim bowl and the chrome hub cap.
+fn build_wheel(mut out: [f32], mut s: Mesh, axle_x: f64, side: f64) {
+    let c = p(axle_x, WHEEL_R, side * TRACK)
+    let hw = WHEEL_W * 0.5
+    let so = side
+
+    s.ink = RUBBER
+    tread_z(mut out, mut s, c, WHEEL_R, hw, 44)
+
+    // Tyre sidewalls (both faces) as annuli from the rim edge to the tread.
+    for face_side in [-1.0f64, 1.0f64] {
+        let zf = c.z + face_side * hw
+        let n = p(0.0, 0.0, face_side)
+        for k in 0..44 {
+            let a = k.to_f64()/44.0*6.283185307179586
+            let b = (k+1).to_f64()/44.0*6.283185307179586
+            let o0 = p(c.x + WHEEL_R*std.f64.sin(a), c.y + WHEEL_R*std.f64.cos(a), zf)
+            let o1 = p(c.x + WHEEL_R*std.f64.sin(b), c.y + WHEEL_R*std.f64.cos(b), zf)
+            let i0 = p(c.x + HUB_R*std.f64.sin(a), c.y + HUB_R*std.f64.cos(a), zf)
+            let i1 = p(c.x + HUB_R*std.f64.sin(b), c.y + HUB_R*std.f64.cos(b), zf)
+            let po = if face_side > 0.0 { (o0, o1, i1, i0) } else { (o1, o0, i0, i1) }
+            if face_side > 0.0 { face_out(mut out, mut s, o0, o1, i1, i0, n, RUBBER) }
+            else { face_out(mut out, mut s, o1, o0, i0, i1, n, RUBBER) }
+            let _ = po
+        }
+    }
+
+    // Outboard steel rim bowl: an annulus from the rim edge dishing inward.
+    let zr = c.z + so * (hw - 0.010)
+    for k in 0..44 {
+        let a = k.to_f64()/44.0*6.283185307179586
+        let b = (k+1).to_f64()/44.0*6.283185307179586
+        let o0 = p(c.x + HUB_R*std.f64.sin(a), c.y + HUB_R*std.f64.cos(a), zr)
+        let o1 = p(c.x + HUB_R*std.f64.sin(b), c.y + HUB_R*std.f64.cos(b), zr)
+        let d0 = p(c.x + CAP_R*1.30*std.f64.sin(a), c.y + CAP_R*1.30*std.f64.cos(a), zr - so*0.030)
+        let d1 = p(c.x + CAP_R*1.30*std.f64.sin(b), c.y + CAP_R*1.30*std.f64.cos(b), zr - so*0.030)
+        s.ink = CHROME_DARK
+        if side > 0.0 { face_out(mut out, mut s, o0, o1, d1, d0, p(0.0, 0.0, so), CHROME_DARK) }
+        else { face_out(mut out, mut s, o1, o0, d0, d1, p(0.0, 0.0, so), CHROME_DARK) }
+    }
+
+    // Chrome hub cap: domed disc with a pressed centre, on the outboard face.
+    let zc = c.z + so * (hw + 0.004)
+    s.ink = CHROME
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc), CAP_R, CAP_R, 0.030, CHROME)
+    s.ink = CHROME_DARK
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.020), CAP_R*0.42, CAP_R*0.42, 0.010, CHROME_DARK)
+
+    // Five lug nuts around the cap.
+    s.ink = CHROME_DARK
+    for k in 0..5 {
+        let a = k.to_f64()/5.0*6.283185307179586
+        ellipsoid(mut out, mut s, p(axle_x + 0.140*std.f64.sin(a), WHEEL_R + 0.140*std.f64.cos(a), zr + so*0.006), 0.016, 0.016, 0.008, CHROME_DARK)
+    }
+
+    // Inner well shadow: a dark disc just inboard of the tyre keeps daylight
+    // from showing through the wheel opening at oblique angles.
+    s.ink = TRIM
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, c.z - so*(hw + 0.020)), WHEEL_R*0.92, WHEEL_R*0.92, 0.020, TRIM)
+}
+
+fn build_wheels(mut out: [f32], mut s: Mesh) {
+    for side in [-1.0f64, 1.0f64] {
+        build_wheel(mut out, mut s, AXLE_F, side)
+        build_wheel(mut out, mut s, AXLE_R, side)
+    }
+    // Axle tubes / half shafts, visible in the wheel openings.
+    s.ink = FRAME
+    box(mut out, mut s, p(AXLE_F, WHEEL_R, 0.0), 0.045, 0.045, 0.560, FRAME)
+    box(mut out, mut s, p(AXLE_R, WHEEL_R, 0.0), 0.055, 0.055, 0.560, FRAME)
+}
+
+fn build_chassis(mut out: [f32], mut s: Mesh) {
+    s.ink = FRAME
+    // Two long chassis rails and four cross members.
+    for side in [-1.0f64, 1.0f64] {
+        box(mut out, mut s, p(0.0, 0.290, side*0.360), 1.700, 0.050, 0.045, FRAME)
+    }
+    for x in [1.150f64, 0.500, -0.450, -1.100] {
+        box(mut out, mut s, p(x, 0.290, 0.0), 0.040, 0.035, 0.360, FRAME)
+    }
+    // Rear spring/shock stubs and a simple spare-wheel pan, kept low and dark.
+    for side in [-1.0f64, 1.0f64] {
+        box(mut out, mut s, p(-1.30, 0.240, side*0.400), 0.240, 0.020, 0.030, FRAME)
+    }
+}
+
+// Rear bumperettes: two short chrome blades either side of the tailgate.
+fn build_rear_bumpers(mut out: [f32], mut s: Mesh) {
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME
+        box(mut out, mut s, p(BED_X0-0.040, 0.470, side*0.470), 0.032, 0.045, 0.185, CHROME)
+        s.ink = CHROME_DARK
+        box(mut out, mut s, p(BED_X0-0.075, 0.470, side*0.470), 0.008, 0.030, 0.150, CHROME_DARK)
+        // Bracket back to the bed floor.
+        s.ink = FRAME
+        box(mut out, mut s, p(BED_X0-0.015, 0.420, side*0.470), 0.028, 0.045, 0.045, FRAME)
+    }
+}

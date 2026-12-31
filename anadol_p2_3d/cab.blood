@@ -1,0 +1,157 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cab: two-door glasshouse with a raked windscreen, thin A-pillars, quarter
+// (vent) windows, flat door panels with a horizontal body line, simple round
+// mirrors and a flat roof with a small rear overhang over the cab window.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const X_WT: f64 = 0.52      // windscreen top x
+const X_CAB_TOP_REAR: f64 = -0.585
+const Z_BELT: f64 = 0.665   // cab half-width at the beltline
+const Z_ROOF: f64 = 0.545   // half-width at the roof rail
+
+fn build_cab(mut out: [f32], mut s: Mesh) {
+    for side in [-1.0f64, 1.0f64] {
+        let sg = side
+        // 1) Door skin under the window (one flat panel, beltline up to sill).
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(X_COWL, Y_BELT, sg*Z_BELT), p(X_COWL, Y_BELT+0.055, sg*Z_BELT),
+            p(X_CAB_REAR, Y_BELT+0.055, sg*Z_BELT), p(X_CAB_REAR, Y_BELT, sg*Z_BELT),
+            p(0.0, 0.0, sg), BODY)
+        // 2) Sill strip: bright metal under the side glass.
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(X_WT-0.02, Y_BELT+0.052, sg*(Z_BELT+0.004)), p(X_WT-0.02, Y_BELT+0.066, sg*(Z_BELT+0.004)),
+            p(X_CAB_REAR+0.02, Y_BELT+0.066, sg*(Z_BELT+0.004)), p(X_CAB_REAR+0.02, Y_BELT+0.052, sg*(Z_BELT+0.004)),
+            p(0.0, 0.0, sg), CHROME)
+        // 3) A-pillar: thin, raked back from the cowl to the roof rail.
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(X_COWL-0.02, Y_BELT+0.055, sg*Z_BELT), p(X_WT+0.055, Y_ROOF-0.02, sg*Z_ROOF),
+            p(X_WT-0.010, Y_ROOF-0.02, sg*Z_ROOF), p(X_COWL-0.075, Y_BELT+0.055, sg*Z_BELT),
+            p(0.0, 0.0, sg), BODY)
+        // 4) B-pillar / cab rear corner post, leaning inboard towards the roof.
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(X_CAB_REAR, Y_BELT+0.055, sg*Z_BELT), p(X_CAB_REAR+0.085, Y_BELT+0.055, sg*Z_BELT),
+            p(X_CAB_TOP_REAR+0.085, Y_ROOF-0.02, sg*Z_ROOF), p(X_CAB_TOP_REAR, Y_ROOF-0.02, sg*Z_ROOF),
+            p(0.0, 0.0, sg), BODY)
+        // 5) Roof rail (the painted band above the side glass).
+        s.ink = BODY_LIGHT
+        face_out(mut out, mut s,
+            p(X_WT, Y_ROOF-0.005, sg*Z_ROOF), p(X_WT, Y_ROOF-0.035, sg*(Z_ROOF+0.005)),
+            p(X_CAB_TOP_REAR, Y_ROOF-0.035, sg*(Z_ROOF+0.005)), p(X_CAB_TOP_REAR, Y_ROOF-0.005, sg*Z_ROOF),
+            p(0.0, 0.9, sg), BODY_LIGHT)
+
+        // 6) Side glass: main window (trapezoid) + narrow vent window, divided
+        //    by a slim bright vertical divider. Inset from the pillars.
+        let wb0 = p(X_COWL-0.090, Y_BELT+0.070, sg*(Z_BELT-0.012))
+        let wt1 = p(X_WT-0.012, Y_ROOF-0.048, sg*(Z_ROOF-0.004))
+        let wt2 = p(X_CAB_TOP_REAR+0.100, Y_ROOF-0.048, sg*(Z_ROOF-0.004))
+        let wb1 = p(X_CAB_REAR+0.105, Y_BELT+0.070, sg*(Z_BELT-0.012))
+        s.ink = GLASS
+        face_out(mut out, mut s, wb0, wt1, wt2, wb1, p(0.0, 0.0, sg), GLASS)
+        // Vent window: the forward third of the side glass, split by a slim
+        // bright vertical divider bar (6 mm wide, 20 mm proud of the glass).
+        let dx = X_COWL - 0.285
+        s.ink = CHROME
+        box(mut out, mut s, p(dx, (Y_BELT+0.070 + Y_ROOF-0.050)*0.5, sg*(Z_BELT+0.004)), 0.006, (Y_ROOF-0.050-Y_BELT-0.070)*0.5, 0.010, CHROME)
+        // Window surround: a thin dark rubber gasket along the bottom edge of
+        // the side glass (a solid bar, not a zero-area strip).
+        s.ink = TRIM
+        box(mut out, mut s, p((X_COWL-0.090 + X_CAB_REAR+0.105)*0.5, Y_BELT+0.064, sg*(Z_BELT-0.010)),
+            (X_COWL-0.090 - (X_CAB_REAR+0.105))*0.5, 0.008, 0.008, TRIM)
+
+        // 7) Door furniture: bright handle, lock, shut lines and body side line.
+        s.ink = CHROME
+        ellipsoid(mut out, mut s, p(X_CAB_REAR+0.190, Y_BELT-0.075, sg*(Z_BELT+0.006)), 0.055, 0.016, 0.020, CHROME)
+        s.ink = CHROME_DARK
+        ellipsoid(mut out, mut s, p(X_CAB_REAR+0.150, Y_BELT-0.075, sg*(Z_BELT+0.024)), 0.014, 0.014, 0.008, CHROME_DARK)
+        s.ink = BODY_DARK
+        // Door shut lines (front and rear edges of the door).
+        face_out(mut out, mut s,
+            p(X_COWL-0.070, Y_BELT+0.010, sg*(Z_BELT+0.001)), p(X_COWL-0.070, Y_BELT+0.048, sg*(Z_BELT+0.001)),
+            p(X_COWL-0.084, Y_BELT+0.048, sg*(Z_BELT+0.001)), p(X_COWL-0.084, Y_BELT+0.010, sg*(Z_BELT+0.001)),
+            p(0.0, 0.0, sg), BODY_DARK)
+        face_out(mut out, mut s,
+            p(X_CAB_REAR+0.020, Y_BELT+0.010, sg*(Z_BELT+0.001)), p(X_CAB_REAR+0.020, Y_BELT+0.048, sg*(Z_BELT+0.001)),
+            p(X_CAB_REAR+0.034, Y_BELT+0.048, sg*(Z_BELT+0.001)), p(X_CAB_REAR+0.034, Y_BELT+0.010, sg*(Z_BELT+0.001)),
+            p(0.0, 0.0, sg), BODY_DARK)
+        // Subtle horizontal body line along the flank (pressed crease).
+        s.ink = BODY_LIGHT
+        face_out(mut out, mut s,
+            p(1.52, 0.700, sg*0.784), p(1.52, 0.712, sg*0.784),
+            p(-1.52, 0.712, sg*0.784), p(-1.52, 0.700, sg*0.784),
+            p(0.0, 0.0, sg), BODY_LIGHT)
+        // 8) Simple round mirror on a short stalk, ahead of the A-pillar.
+        s.ink = CHROME
+        box(mut out, mut s, p(X_COWL+0.055, Y_BELT+0.085, sg*(Z_BELT+0.030)), 0.020, 0.012, 0.030, CHROME)
+        ellipsoid(mut out, mut s, p(X_COWL+0.075, Y_BELT+0.105, sg*(Z_BELT+0.086)), 0.018, 0.042, 0.042, CHROME)
+        ellipsoid(mut out, mut s, p(X_COWL+0.086, Y_BELT+0.105, sg*(Z_BELT+0.098)), 0.004, 0.030, 0.030, GLASS)
+    }
+
+    // Roof: gently crowned in five strips, with a small rear overhang.
+    s.ink = BODY
+    for k in 0..6 {
+        let t = k.to_f64() / 6.0
+        let u = (k+1).to_f64() / 6.0
+        let xa = X_CAB_TOP_REAR - 0.045 + (X_WT - X_CAB_TOP_REAR + 0.045) * t
+        let xb = X_CAB_TOP_REAR - 0.045 + (X_WT - X_CAB_TOP_REAR + 0.045) * u
+        let wa = Z_ROOF * std.f64.sqrt(std.f64.max(0.05, 1.0 - 0.70*(2.0*t-1.0)*(2.0*t-1.0)))
+        let wb = Z_ROOF * std.f64.sqrt(std.f64.max(0.05, 1.0 - 0.70*(2.0*u-1.0)*(2.0*u-1.0)))
+        let ya = Y_ROOF - 0.012 * (2.0*t-1.0)*(2.0*t-1.0)
+        let yb = Y_ROOF - 0.012 * (2.0*u-1.0)*(2.0*u-1.0)
+        quad_out(mut out, mut s, p(xa, ya, -wa), p(xa, ya, wa), p(xb, yb, wb), p(xb, yb, -wb))
+    }
+    // Rain gutters along both roof rails.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(X_WT, Y_ROOF-0.004, side*(Z_ROOF+0.006)), p(X_WT, Y_ROOF-0.016, side*(Z_ROOF+0.006)),
+            p(X_CAB_TOP_REAR-0.040, Y_ROOF-0.016, side*(Z_ROOF+0.006)), p(X_CAB_TOP_REAR-0.040, Y_ROOF-0.004, side*(Z_ROOF+0.006)),
+            p(0.0, 0.6, side), CHROME)
+    }
+
+    // Windscreen: raked from the cowl to the roof, 10 strips, with a bright
+    // surround and two wipers parked at the base.
+    for k in 0..10 {
+        let t = k.to_f64() / 10.0
+        let u = (k+1).to_f64() / 10.0
+        let xa = (X_COWL - 0.055) + ((X_WT + 0.030) - (X_COWL - 0.055)) * t
+        let xb = (X_COWL - 0.055) + ((X_WT + 0.030) - (X_COWL - 0.055)) * u
+        let ya = Y_BELT + 0.050 + (Y_ROOF - 0.030 - Y_BELT - 0.050) * t
+        let yb = Y_BELT + 0.050 + (Y_ROOF - 0.030 - Y_BELT - 0.050) * u
+        let wa = (Z_BELT - 0.080) + ((Z_ROOF - 0.070) - (Z_BELT - 0.080)) * t
+        let wb = (Z_BELT - 0.080) + ((Z_ROOF - 0.070) - (Z_BELT - 0.080)) * u
+        s.ink = GLASS
+        quad_out(mut out, mut s, p(xa, ya, -wa), p(xa, ya, wa), p(xb, yb, wb), p(xb, yb, -wb))
+        let _ = (xa, xb, ya, yb, wa, wb)
+    }
+    // Wipers: two slim dark blades parked at the screen base.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = TRIM
+        box(mut out, mut s, p(X_COWL-0.020, Y_BELT+0.062, side*0.255), 0.012, 0.006, 0.130, TRIM)
+        s.ink = CHROME_DARK
+        ellipsoid(mut out, mut s, p(X_COWL+0.010, Y_BELT+0.055, side*0.225), 0.016, 0.012, 0.018, CHROME_DARK)
+    }
+
+    // Rear cab wall with its window: closes the cabin behind the seats and
+    // gives the bed something to stand against.
+    s.ink = BODY
+    face_out(mut out, mut s,
+        p(X_CAB_REAR, Y_BELT, Z_BELT), p(X_CAB_REAR, Y_BELT, -Z_BELT),
+        p(X_CAB_TOP_REAR, Y_ROOF-0.030, -Z_ROOF), p(X_CAB_TOP_REAR, Y_ROOF-0.030, Z_ROOF),
+        p(-1.0, 0.0, 0.0), BODY)
+    s.ink = GLASS
+    let rw0 = Y_BELT + 0.075
+    let rw1 = Y_ROOF - 0.085
+    face_out(mut out, mut s,
+        p(X_CAB_REAR-0.004, rw0, 0.470), p(X_CAB_REAR-0.004, rw0, -0.470),
+        p(X_CAB_TOP_REAR-0.004, rw1, -0.430), p(X_CAB_TOP_REAR-0.004, rw1, 0.430),
+        p(-1.0, 0.0, 0.0), GLASS)
+    s.ink = CHROME
+    box(mut out, mut s, p(X_CAB_REAR-0.006, rw1+0.006, 0.0), 0.006, 0.010, 0.450, CHROME)
+    box(mut out, mut s, p(X_CAB_REAR-0.006, rw0-0.006, 0.0), 0.006, 0.010, 0.490, CHROME)
+}

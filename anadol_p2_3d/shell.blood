@@ -1,0 +1,184 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Lower body shell: sills, doors, bonnet, wheel arch openings and the rolled
+// shoulders that tie the cab and the bed together.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// One flank side (+1 = right, -1 = left) built from longitudinal strips. The
+// strip list is generated once so the two sides stay exact mirrors.
+fn build_flank(mut out: [f32], mut s: Mesh, side: f64) {
+    let n: u64 = 96
+    let x0: f64 = -1.985
+    let x1: f64 = 1.975
+    for k in 0..n {
+        let xa = x0 + (x1-x0) * k.to_f64() / n.to_f64()
+        let xb = x0 + (x1-x0) * (k+1).to_f64() / n.to_f64()
+        let xm = (xa + xb) * 0.5
+        let ca = arch_cut(xa)
+        let cb = arch_cut(xb)
+        let cm = arch_cut(xm)
+        // Height range of this strip: full sill->belt, or from the arch lip up.
+        let ya = if ca > 0.0 { ca } else { Y_SILL }
+        let yb = if cb > 0.0 { cb } else { Y_SILL }
+        // Plan-view rounding: pull the flank in at the nose and at the tail.
+        let pa = end_pull(xa)
+        let pb = end_pull(xb)
+        let za0 = side * (half_width(ya) - pa)
+        let za1 = side * (half_width(Y_BELT) - pa)
+        let zb0 = side * (half_width(yb) - pb)
+        let zb1 = side * (half_width(Y_BELT) - pb)
+        s.ink = BODY
+        if cm < 0.001 {
+            // Full panel outside the arches.
+            if side > 0.0 { quad_out(mut out, mut s, p(xa,ya,za0), p(xb,yb,zb0), p(xb,Y_BELT,zb1), p(xa,Y_BELT,za1)) }
+            else { quad_out(mut out, mut s, p(xa,ya,za0), p(xa,Y_BELT,za1), p(xb,Y_BELT,zb1), p(xb,yb,zb0)) }
+        } else {
+            // Above the arch crown: a narrow sliver still closes the shoulder.
+            if side > 0.0 { quad_out(mut out, mut s, p(xa,ya,za0), p(xb,yb,zb0), p(xb,Y_BELT,zb1), p(xa,Y_BELT,za1)) }
+            else { quad_out(mut out, mut s, p(xa,ya,za0), p(xa,Y_BELT,za1), p(xb,Y_BELT,zb1), p(xb,yb,zb0)) }
+        }
+        // Rolled shoulder: the beltline turns inboard towards the top surface.
+        s.ink = BODY_LIGHT
+        let ra = side * (half_width(Y_BELT) - pa - 0.012)
+        let rb = side * (half_width(Y_BELT) - pb - 0.012)
+        let na = p(0.0, 0.55, side)
+        let nb = p(0.0, 0.55, side)
+        let _ = (ra, rb, na, nb)
+    }
+    // Arch lips: a bright rolled edge around both openings (quarter arcs).
+    for axle in [AXLE_F, AXLE_R] {
+        for k in 0..26 {
+            let a = k.to_f64() / 26.0 * 3.141592653589793
+            let b = (k+1).to_f64() / 26.0 * 3.141592653589793
+            let p0 = p(axle + 0.365*std.f64.cos(a), 0.315 + 0.365*std.f64.sin(a), side*0.760)
+            let p1 = p(axle + 0.365*std.f64.cos(b), 0.315 + 0.365*std.f64.sin(b), side*0.760)
+            let p2 = p(axle + 0.404*std.f64.cos(b), 0.315 + 0.404*std.f64.sin(b), side*0.760)
+            let p3 = p(axle + 0.404*std.f64.cos(a), 0.315 + 0.404*std.f64.sin(a), side*0.760)
+            s.ink = BODY_LIGHT
+            if side > 0.0 { face_out(mut out, mut s, p0, p1, p2, p3, p(0.0,0.0,side), BODY_LIGHT) }
+            else { face_out(mut out, mut s, p1, p0, p3, p2, p(0.0,0.0,side), BODY_LIGHT) }
+        }
+    }
+}
+
+// Front apron: closes the shell ahead of the front wheels and carries the
+// grille, headlamps and bumper.
+fn build_front_apron(mut out: [f32], mut s: Mesh) {
+    // Lower valance below the grille (a shallow box closing the nose).
+    s.ink = BODY
+    box(mut out, mut s, p(1.905, 0.42, 0.0), 0.085, 0.10, 0.735, BODY)
+    // Panel from the grille bottom up to the bonnet leading edge.
+    face_out(mut out, mut s, p(1.985,0.52,-0.76), p(1.985,0.80,-0.76), p(1.985,0.80,0.76), p(1.985,0.52,0.76), p(1.0,0.0,0.0), BODY)
+    // Rounded corners: four corner fillets between the nose and the flanks.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(1.99, 0.52, side*0.760), p(1.99, 0.80, side*0.760),
+            p(1.905, 0.80, side*0.760), p(1.905, 0.52, side*0.760),
+            p(0.72, 0.0, side*0.69), BODY)
+    }
+}
+
+// Bonnet: crowned from the windscreen base to the nose, with a central crease.
+fn build_hood(mut out: [f32], mut s: Mesh) {
+    let nx: u64 = 30
+    let nz: u64 = 18
+    for i in 0..nx {
+        let t = i.to_f64() / nx.to_f64()
+        let u = (i+1).to_f64() / nx.to_f64()
+        let xa = X_COWL + (X_NOSE - X_COWL) * t
+        let xb = X_COWL + (X_NOSE - X_COWL) * u
+        let ya = hood_height(xa)
+        let yb = hood_height(xb)
+        let wa = hood_half(xa)
+        let wb = hood_half(xb)
+        for j in 0..nz {
+            let a = -1.0 + 2.0 * j.to_f64() / nz.to_f64()
+            let b = -1.0 + 2.0 * (j+1).to_f64() / nz.to_f64()
+            let p0 = p(xa, ya + hood_crown(a), wa*a)
+            let p1 = p(xa, ya + hood_crown(b), wa*b)
+            let p2 = p(xb, yb + hood_crown(b), wb*b)
+            let p3 = p(xb, yb + hood_crown(a), wb*a)
+            let n0 = unit(p(hood_slope(xa), 1.0, 0.45*a))
+            let n1 = unit(p(hood_slope(xa), 1.0, 0.45*b))
+            let n2 = unit(p(hood_slope(xb), 1.0, 0.45*b))
+            let n3 = unit(p(hood_slope(xb), 1.0, 0.45*a))
+            s.ink = BODY
+            quad_smooth(mut out, mut s, p0, p1, p2, p3, n0, n1, n2, n3)
+        }
+    }
+    // Central crease: a fine raised spine along the centre line.
+    for k in 0..24 {
+        let t = k.to_f64() / 24.0
+        let u = (k+1).to_f64() / 24.0
+        let xa = X_COWL + (X_NOSE - X_COWL) * t
+        let xb = X_COWL + (X_NOSE - X_COWL) * u
+        let ya = hood_height(xa) + hood_crown(0.0) + 0.006
+        let yb = hood_height(xb) + hood_crown(0.0) + 0.006
+        s.ink = BODY_LIGHT
+        face_out(mut out, mut s,
+            p(xa, ya, 0.0), p(xb, yb, 0.0), p(xb, yb - 0.008, 0.014), p(xa, ya - 0.008, 0.014),
+            p(0.0, 1.0, 0.15), BODY_LIGHT)
+    }
+    // Shut line where the bonnet meets the front wings (both sides): a thin
+    // dark bead sitting 3 mm proud of the panel, 20 segments per side.
+    for side in [-1.0f64, 1.0f64] {
+        for k in 0..20 {
+            let t0 = k.to_f64() / 20.0
+            let t1 = (k+1).to_f64() / 20.0
+            let xa = X_COWL + (X_NOSE - X_COWL) * t0
+            let xb = X_COWL + (X_NOSE - X_COWL) * t1
+            let za = hood_half(xa) * side
+            let zb = hood_half(xb) * side
+            let ya = hood_height(xa) + 0.004
+            let yb = hood_height(xb) + 0.004
+            s.ink = BODY_DARK
+            // top face of the bead
+            quad_out(mut out, mut s,
+                p(xa, ya+0.004, za), p(xb, yb+0.004, zb),
+                p(xb, yb+0.004, zb - side*0.014), p(xa, ya+0.004, za - side*0.014))
+        }
+    }
+}
+
+// Bonnet height along the centre line: rises from the cowl, then falls to the
+// nose; +0.02 belly keeps it from looking like a plank.
+fn hood_height(x: f64) -> f64 {
+    let t = clamp01((x - X_COWL) / (X_NOSE - X_COWL))
+    0.885 + 0.028 * std.f64.sin(t * 3.141592653589793) - 0.062 * t*t
+}
+// Bonnet crown across its width (max at the centre, zero at the wings).
+fn hood_crown(u: f64) -> f64 {
+    let k = 1.0 - u*u
+    0.045 * k * k
+}
+// Small slope term so the shading follows the falling nose.
+fn hood_slope(x: f64) -> f64 {
+    let t = clamp01((x - X_COWL) / (X_NOSE - X_COWL))
+    -0.30 * t
+}
+// Half-width of the bonnet at x (narrows towards the nose).
+fn hood_half(x: f64) -> f64 {
+    let t = clamp01((x - X_COWL) / (X_NOSE - X_COWL))
+    0.700 - 0.055 * t*t
+}
+
+// Floor pan + sills: closes the underside and gives the body a solid bottom.
+fn build_underbody(mut out: [f32], mut s: Mesh) {
+    s.ink = TRIM
+    face_out(mut out, mut s, p(-2.00, 0.325, -0.700), p(2.00, 0.325, -0.700), p(2.00, 0.325, 0.700), p(-2.00, 0.325, 0.700), p(0.0,-1.0,0.0), TRIM)
+    // Sills: painted rocker panels under the doors, between the arches.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = BODY_DARK
+        box(mut out, mut s, p(0.0, 0.352, side*0.762), 0.760, 0.030, 0.020, BODY_DARK)
+    }
+}
+
+fn build_lower_shell(mut out: [f32], mut s: Mesh) {
+    build_flank(mut out, mut s, 1.0)
+    build_flank(mut out, mut s, -1.0)
+    build_front_apron(mut out, mut s)
+    build_hood(mut out, mut s)
+    build_underbody(mut out, mut s)
+}

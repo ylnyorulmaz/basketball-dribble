@@ -1,9 +1,2 @@
-.blood/
-*.exe
-*.dll
-*.pdb
-*.lib
-*.exp
-*.o
-*.obj
-/basketball_dribble
+*.pyc
+__pycache__/

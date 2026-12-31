@@ -1,0 +1,118 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Entry point: assembles the Anadol P2 pickup from its modules and exports the
+// triangle buffer to the browser.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// 800k vertices (8 MB) is well above the ~66k the model needs; the wasm
+// allocator needs a buffer this large to avoid a failed grow in the build.
+const CAP_VERTICES: u64 = 800000
+
+pub fn build(mut out: [f32]) -> u64 {
+    let s = Mesh {}
+    build_lower_shell(mut out, mut s)
+    build_cab(mut out, mut s)
+    build_cargo_bed(mut out, mut s)
+    build_front(mut out, mut s)
+    build_wheels(mut out, mut s)
+    build_chassis(mut out, mut s)
+    build_rear_bumpers(mut out, mut s)
+    if s.overflow { return 0 }
+    s.count
+}
+
+@export("anadol_capacity")
+pub fn anadol_capacity() -> u32 { CAP_VERTICES.to_u32() }
+
+@export("anadol_version")
+pub fn anadol_version() -> u32 { 1 }
+
+// The caller allocates CAP_VERTICES*10 f32 and passes the buffer in. Returns
+// the VERTEX count (not triangles): the JS viewer uploads `count * 10` floats.
+@export("anadol_model")
+pub fn anadol_model(mut out: [f32]) -> u32 { build(mut out).to_u32() }
+
+pub fn main() {}
+
+// ── Property tests ───────────────────────────────────────────────────────────
+
+// Every triangle carries a unit-length normal and finite coordinates, and the
+// winding agrees with the stored normal: dot(n, cross(b-a, c-a)) > 0 means the
+// triangle's own outward normal points the same way the shading normal does.
+test "normals are unit length and winding is outward" {
+    provide { std.sys.Host } {
+        let data = Vec.filled<f32>(CAP_VERTICES*10, 0.0)
+        let n = build(mut data)
+        assert n > 30000
+        assert n % 3 == 0
+        let bad = 0u64
+        for t in 0..n/3 {
+            let i = t * 30
+            let ax = data[i].to_f64()
+            let ay = data[i+1].to_f64()
+            let az = data[i+2].to_f64()
+            let bx = data[i+10].to_f64()
+            let by = data[i+11].to_f64()
+            let bz = data[i+12].to_f64()
+            let cx = data[i+20].to_f64()
+            let cy = data[i+21].to_f64()
+            let cz = data[i+22].to_f64()
+            let nx = data[i+3].to_f64()
+            let ny = data[i+4].to_f64()
+            let nz = data[i+5].to_f64()
+            let len = std.f64.sqrt(nx*nx + ny*ny + nz*nz)
+            if len < 0.98 || len > 1.02 { bad += 1 }
+            let ux = bx-ax
+            let uy = by-ay
+            let uz = bz-az
+            let vx = cx-ax
+            let vy = cy-ay
+            let vz = cz-az
+            let gx = uy*vz - uz*vy
+            let gy = uz*vx - ux*vz
+            let gz = ux*vy - uy*vx
+            let d = gx*nx + gy*ny + gz*nz
+            if d <= 0.0 || d.is_nan() { bad += 1 }
+        }
+        std.sys.Stdio.eprintln("winding/normal violations: ${bad} of ${n/3}")
+        assert bad == 0
+    }
+}
+
+// Bounding box: overall length ≈ 3.9 m, width ≈ 1.6 m, height ≈ 1.5 m, tyres
+// on the ground (min y ≈ 0) and the body symmetric about the centre plane.
+test "bounding box matches the compact 1970s pickup" {
+    provide { std.sys.Host } {
+        let data = Vec.filled<f32>(CAP_VERTICES*10, 0.0)
+        let n = build(mut data)
+        assert n > 0
+        let xmin = 9.0
+        let xmax = -9.0
+        let ymin = 9.0
+        let ymax = -9.0
+        let zmin = 9.0
+        let zmax = -9.0
+        for i in 0..n {
+            let x = data[i*10].to_f64()
+            let y = data[i*10+1].to_f64()
+            let z = data[i*10+2].to_f64()
+            if x < xmin { xmin = x }
+            if x > xmax { xmax = x }
+            if y < ymin { ymin = y }
+            if y > ymax { ymax = y }
+            if z < zmin { zmin = z }
+            if z > zmax { zmax = z }
+        }
+        let length = xmax - xmin
+        let width = zmax - zmin
+        let height = ymax - ymin
+        std.sys.Stdio.eprintln("bbox x ${xmin}..${xmax}  y ${ymin}..${ymax}  z ${zmin}..${zmax}")
+        std.sys.Stdio.eprintln("length ${length} width ${width} height ${height}")
+        assert length > 3.75 && length < 4.10
+        assert width > 1.50 && width < 1.80
+        assert height > 1.40 && height < 1.56
+        assert ymin > -0.03 && ymin < 0.05
+        assert std.f64.abs(zmin + zmax) < 0.03
+    }
+}

@@ -1,0 +1,191 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Rear cargo bed: separate boxy load box behind the cab with vertical side
+// fluting, a drop-down tailgate carrying a raised trim bar + "ANADOL" style
+// block lettering, and small vertical rectangular taillights in the corners.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BED_FLOOR: f64 = 0.700
+const BED_X0: f64 = -1.900       // tailgate plane (outer face)
+const BED_RIBS: u64 = 7          // fluting ribs per side
+
+fn build_cargo_bed(mut out: [f32], mut s: Mesh) {
+    // 1) Bed floor (timber slats across the load area).
+    for k in 0..7 {
+        let z0 = -0.600 + k.to_f64() * 0.171
+        let z1 = z0 + 0.152
+        s.ink = FLOOR_WOOD
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.020, BED_FLOOR, z0), p(BED_X0+0.020, BED_FLOOR, z0),
+            p(BED_X0+0.020, BED_FLOOR, z1), p(X_CAB_REAR-0.020, BED_FLOOR, z1),
+            p(0.0, 1.0, 0.0), FLOOR_WOOD)
+        s.ink = BODY_DARK
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.020, BED_FLOOR-0.004, z1), p(BED_X0+0.020, BED_FLOOR-0.004, z1),
+            p(BED_X0+0.020, BED_FLOOR-0.004, z1+0.014), p(X_CAB_REAR-0.020, BED_FLOOR-0.004, z1+0.014),
+            p(0.0, 1.0, 0.0), BODY_DARK)
+    }
+    // 2) Side walls: outer skin, inner wall, rolled top rail, vertical ribs.
+    for side in [-1.0f64, 1.0f64] {
+        let zo = 0.782
+        let zi = 0.720
+        // Outer skin (tail end slightly narrower: plan-view taper).
+        s.ink = BODY
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.010, Y_BED_RAIL, side*zo),
+            p(BED_X0+0.010, Y_BED_RAIL, side*zo),
+            p(BED_X0+0.010, Y_SILL, side*zo),
+            p(X_CAB_REAR-0.010, Y_SILL, side*zo),
+            p(0.0, 0.0, side), BODY)
+        // Inner wall, facing the load area.
+        s.ink = BODY_DARK
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.010, Y_BED_RAIL-0.020, side*zi),
+            p(BED_X0+0.010, Y_BED_RAIL-0.020, side*zi),
+            p(BED_X0+0.010, BED_FLOOR, side*zi),
+            p(X_CAB_REAR-0.010, BED_FLOOR, side*zi),
+            p(0.0, 0.0, -side), BODY_DARK)
+        // Rolled top rail closing outer and inner walls.
+        s.ink = BODY_LIGHT
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.010, Y_BED_RAIL, side*zo), p(X_CAB_REAR-0.010, Y_BED_RAIL-0.020, side*(zi-0.004)),
+            p(BED_X0+0.010, Y_BED_RAIL-0.020, side*(zi-0.004)), p(BED_X0+0.010, Y_BED_RAIL, side*zo),
+            p(0.0, 1.0, 0.0), BODY_LIGHT)
+        // Vertical fluting ribs on the outer skin (pressed flat strips).
+        for k in 0..BED_RIBS {
+            let t = (k.to_f64() + 0.5) / BED_RIBS.to_f64()
+            let xr = (X_CAB_REAR - 0.070) + ((BED_X0 + 0.090) - (X_CAB_REAR - 0.070)) * t
+            s.ink = BODY_LIGHT
+            face_out(mut out, mut s,
+                p(xr+0.014, Y_BED_RAIL-0.020, side*(zo+0.004)),
+                p(xr-0.014, Y_BED_RAIL-0.020, side*(zo+0.004)),
+                p(xr-0.014, 0.430, side*(zo+0.004)),
+                p(xr+0.014, 0.430, side*(zo+0.004)),
+                p(0.0, 0.0, side), BODY_LIGHT)
+            s.ink = BODY_DARK
+            face_out(mut out, mut s,
+                p(xr-0.014, Y_BED_RAIL-0.020, side*(zo+0.004)),
+                p(xr-0.026, Y_BED_RAIL-0.020, side*(zo+0.002)),
+                p(xr-0.026, 0.430, side*(zo+0.002)),
+                p(xr-0.014, 0.430, side*(zo+0.004)),
+                p(0.0, 0.0, side), BODY_DARK)
+        }
+        // Wheel box inside the bed, over the rear axle.
+        s.ink = BODY_DARK
+        box(mut out, mut s, p(AXLE_R, (BED_FLOOR+0.860)*0.5, side*0.545), 0.250, 0.080, 0.100, BODY_DARK)
+        // Bed-side rail cap (bright trim along the top of the box).
+        s.ink = CHROME
+        face_out(mut out, mut s,
+            p(X_CAB_REAR-0.020, Y_BED_RAIL+0.006, side*(zo-0.004)),
+            p(BED_X0+0.020, Y_BED_RAIL+0.006, side*(zo-0.004)),
+            p(BED_X0+0.020, Y_BED_RAIL+0.006, side*(zo-0.024)),
+            p(X_CAB_REAR-0.020, Y_BED_RAIL+0.006, side*(zo-0.024)),
+            p(0.0, 1.0, 0.0), CHROME)
+    }
+    // 3) Headboard: the cab's rear wall already closes the front of the bed;
+    //    this adds the internal board and the cab/bed joint strap.
+    s.ink = BODY_DARK
+    face_out(mut out, mut s,
+        p(X_CAB_REAR-0.020, Y_BED_RAIL, 0.700), p(X_CAB_REAR-0.020, Y_BED_RAIL, -0.700),
+        p(X_CAB_REAR-0.020, BED_FLOOR, -0.700), p(X_CAB_REAR-0.020, BED_FLOOR, 0.700),
+        p(-1.0, 0.0, 0.0), BODY_DARK)
+    // 4) Tailgate: closed drop-down panel, outer skin + inner face + trim bar
+    //    + raised block lettering.
+    s.ink = BODY
+    face_out(mut out, mut s,
+        p(BED_X0, Y_BED_RAIL-0.004, -0.760), p(BED_X0, Y_BED_RAIL-0.004, 0.760),
+        p(BED_X0, 0.400, 0.760), p(BED_X0, 0.400, -0.760),
+        p(-1.0, 0.0, 0.0), BODY)
+    s.ink = BODY_DARK
+    face_out(mut out, mut s,
+        p(BED_X0+0.016, Y_BED_RAIL-0.020, 0.744), p(BED_X0+0.016, Y_BED_RAIL-0.020, -0.744),
+        p(BED_X0+0.016, 0.420, -0.744), p(BED_X0+0.016, 0.420, 0.744),
+        p(1.0, 0.0, 0.0), BODY_DARK)
+    // Bright trim bar across the tailgate (the "ANADOL" style band).
+    s.ink = CHROME
+    face_out(mut out, mut s,
+        p(BED_X0-0.006, 0.845, -0.700), p(BED_X0-0.006, 0.845, 0.700),
+        p(BED_X0-0.006, 0.805, 0.700), p(BED_X0-0.006, 0.805, -0.700),
+        p(-1.0, 0.0, 0.0), CHROME)
+    // Raised block lettering "ANADOL": five chunky glyph blocks made of
+    // strokes on the tailgate above the trim bar, centred.
+    tailgate_letters(mut out, mut s)
+    // Tailgate hinges and latches.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME_DARK
+        box(mut out, mut s, p(BED_X0+0.040, Y_BED_RAIL-0.014, side*0.560), 0.030, 0.014, 0.028, CHROME_DARK)
+        box(mut out, mut s, p(BED_X0+0.034, 0.470, side*0.520), 0.022, 0.022, 0.030, CHROME_DARK)
+    }
+    // Taillights: small vertical rectangles in the rear corners.
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = TRIM
+        box(mut out, mut s, p(BED_X0-0.004, 0.700, side*0.690), 0.020, 0.090, 0.042, TRIM)
+        s.ink = LENS_RED
+        box(mut out, mut s, p(BED_X0-0.010, 0.738, side*0.690), 0.010, 0.048, 0.034, LENS_RED)
+        s.ink = LENS_AMBER
+        box(mut out, mut s, p(BED_X0-0.010, 0.660, side*0.690), 0.010, 0.026, 0.034, LENS_AMBER)
+    }
+    // Number plate on the tailgate, low centre-left.
+    s.ink = PLATE
+    box(mut out, mut s, p(BED_X0-0.006, 0.560, -0.180), 0.008, 0.045, 0.165, PLATE)
+    s.ink = TRIM
+    box(mut out, mut s, p(BED_X0-0.014, 0.560, -0.180), 0.004, 0.036, 0.148, TRIM)
+}
+
+// Block-letter "ANADOL" cap height 60 mm, stroke 16 mm, on the tailgate face
+// (x = BED_X0 - 0.012, looking from behind: +z on the left when viewed rear).
+fn tailgate_letters(mut out: [f32], mut s: Mesh) {
+    let x: f64 = BED_X0 - 0.012
+    let y0: f64 = 0.878
+    let h: f64 = 0.060
+    let w: f64 = 0.046
+    let t: f64 = 0.015
+    let gap: f64 = 0.020
+    let n: f64 = 0.012
+    let total = 6.0 * w + 5.0 * gap
+    let x_off: f64 = -total * 0.5
+    for g in 0..6 {
+        let zc = x_off + w * 0.5
+        if g == 0 { letter_a(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 1 { letter_n(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 2 { letter_a(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 3 { letter_d(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 4 { letter_o(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        if g == 5 { letter_l(mut out, mut s, p(x, y0, zc), w, h, t, n) }
+        x_off += w + gap
+    }
+}
+// Each glyph is drawn as raised bars standing 12 mm proud of the tailgate.
+fn glyph_bar(mut out: [f32], mut s: Mesh, x: f64, y0: f64, y1: f64, z0: f64, z1: f64, t: f64) {
+    s.ink = CHROME
+    box(mut out, mut s, p(x - t*0.5, (y0+y1)*0.5, (z0+z1)*0.5), t*0.5, (y1-y0)*0.5, (z1-z0)*0.5, CHROME)
+}
+fn letter_a(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    let zc = c.z
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, zc-w*0.5, zc-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, zc+w*0.5-n, zc+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y+h-n, c.y+h, zc-w*0.5, zc+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y+h*0.42, c.y+h*0.42+n, zc-w*0.5, zc+w*0.5, t)
+}
+fn letter_n(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z-w*0.5, c.z-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z+w*0.5-n, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+n, c.z-w*0.5, c.z+w*0.5, t)
+}
+fn letter_d(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z-w*0.5, c.z-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+n, c.z-w*0.5, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y+h-n, c.y+h, c.z-w*0.5, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z+w*0.5-n, c.z+w*0.5, t)
+}
+fn letter_o(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z-w*0.5, c.z-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z+w*0.5-n, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+n, c.z-w*0.5, c.z+w*0.5, t)
+    glyph_bar(mut out, mut s, c.x, c.y+h-n, c.y+h, c.z-w*0.5, c.z+w*0.5, t)
+}
+fn letter_l(mut out: [f32], mut s: Mesh, c: P, w: f64, h: f64, t: f64, n: f64) {
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+h, c.z-w*0.5, c.z-w*0.5+n, t)
+    glyph_bar(mut out, mut s, c.x, c.y, c.y+n, c.z-w*0.5, c.z+w*0.5, t)
+}

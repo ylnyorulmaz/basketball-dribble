@@ -1,0 +1,6 @@
+Package {
+    name: "anadol_p2_3d"
+    version: "0.1.0"
+    entry: "anadol_p2_3d.main"
+    ffi: Ffi { symbols: ["anadol_model", "anadol_capacity", "anadol_version"] }
+}

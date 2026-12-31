@@ -1,0 +1,133 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Wheels, chassis and bumpers: four classic steel wheels with chrome hub caps
+// on narrow tyres, tucked inside the rounded wheel arches, over a visible dark
+// ladder-frame chassis with a simple rear bumperette pair.
+//
+// The wheel's rotation axis is Z: the circle lies in the XY plane and the tyre
+// width is along Z.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const HUB_R: f64 = 0.205        // steel rim radius
+const CAP_R: f64 = 0.105        // chrome hub cap radius
+
+// Tread band: a cylinder whose axis is Z (revolution about the z axis).
+fn tread_z(mut out: [f32], mut s: Mesh, c: P, r: f64, hw: f64, seg: u64) {
+    for i in 0..seg {
+        let a = i.to_f64()/seg.to_f64()*6.283185307179586
+        let b = (i+1).to_f64()/seg.to_f64()*6.283185307179586
+        let ca = std.f64.cos(a)
+        let sa = std.f64.sin(a)
+        let cb = std.f64.cos(b)
+        let sb = std.f64.sin(b)
+        let o0 = p(c.x + r*sa, c.y + r*ca, c.z - hw)
+        let o1 = p(c.x + r*sb, c.y + r*cb, c.z - hw)
+        let o2 = p(c.x + r*sb, c.y + r*cb, c.z + hw)
+        let o3 = p(c.x + r*sa, c.y + r*ca, c.z + hw)
+        let n0 = unit(p(sa, ca, 0.0))
+        let n1 = unit(p(sb, cb, 0.0))
+        quad_smooth(mut out, mut s, o0, o1, o2, o3, n0, n1, n1, n0)
+    }
+}
+
+// One wheel centred on (axle_x, WHEEL_R, side*TRACK); `side` ±1 picks the
+// outboard face that carries the steel rim bowl and the chrome hub cap.
+fn build_wheel(mut out: [f32], mut s: Mesh, axle_x: f64, side: f64) {
+    let c = p(axle_x, WHEEL_R, side * TRACK)
+    let hw = WHEEL_W * 0.5
+    let so = side
+
+    s.ink = RUBBER
+    tread_z(mut out, mut s, c, WHEEL_R, hw, 44)
+
+    // Tyre sidewalls (both faces) as annuli from the rim edge to the tread.
+    for face_side in [-1.0f64, 1.0f64] {
+        let zf = c.z + face_side * hw
+        let n = p(0.0, 0.0, face_side)
+        for k in 0..44 {
+            let a = k.to_f64()/44.0*6.283185307179586
+            let b = (k+1).to_f64()/44.0*6.283185307179586
+            let o0 = p(c.x + WHEEL_R*std.f64.sin(a), c.y + WHEEL_R*std.f64.cos(a), zf)
+            let o1 = p(c.x + WHEEL_R*std.f64.sin(b), c.y + WHEEL_R*std.f64.cos(b), zf)
+            let i0 = p(c.x + HUB_R*std.f64.sin(a), c.y + HUB_R*std.f64.cos(a), zf)
+            let i1 = p(c.x + HUB_R*std.f64.sin(b), c.y + HUB_R*std.f64.cos(b), zf)
+            let po = if face_side > 0.0 { (o0, o1, i1, i0) } else { (o1, o0, i0, i1) }
+            if face_side > 0.0 { face_out(mut out, mut s, o0, o1, i1, i0, n, RUBBER) }
+            else { face_out(mut out, mut s, o1, o0, i0, i1, n, RUBBER) }
+            let _ = po
+        }
+    }
+
+    // Outboard steel rim bowl: an annulus from the rim edge dishing inward.
+    let zr = c.z + so * (hw - 0.010)
+    for k in 0..44 {
+        let a = k.to_f64()/44.0*6.283185307179586
+        let b = (k+1).to_f64()/44.0*6.283185307179586
+        let o0 = p(c.x + HUB_R*std.f64.sin(a), c.y + HUB_R*std.f64.cos(a), zr)
+        let o1 = p(c.x + HUB_R*std.f64.sin(b), c.y + HUB_R*std.f64.cos(b), zr)
+        let d0 = p(c.x + CAP_R*1.30*std.f64.sin(a), c.y + CAP_R*1.30*std.f64.cos(a), zr - so*0.030)
+        let d1 = p(c.x + CAP_R*1.30*std.f64.sin(b), c.y + CAP_R*1.30*std.f64.cos(b), zr - so*0.030)
+        s.ink = CHROME_DARK
+        if side > 0.0 { face_out(mut out, mut s, o0, o1, d1, d0, p(0.0, 0.0, so), CHROME_DARK) }
+        else { face_out(mut out, mut s, o1, o0, d0, d1, p(0.0, 0.0, so), CHROME_DARK) }
+    }
+
+    // Chrome hub cap: domed disc with a pressed centre, on the outboard face.
+    let zc = c.z + so * (hw + 0.004)
+    s.ink = CHROME
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc), CAP_R, CAP_R, 0.030, CHROME)
+    s.ink = CHROME_DARK
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.020), CAP_R*0.42, CAP_R*0.42, 0.010, CHROME_DARK)
+
+    // Five lug nuts around the cap.
+    s.ink = CHROME_DARK
+    for k in 0..5 {
+        let a = k.to_f64()/5.0*6.283185307179586
+        ellipsoid(mut out, mut s, p(axle_x + 0.140*std.f64.sin(a), WHEEL_R + 0.140*std.f64.cos(a), zr + so*0.006), 0.016, 0.016, 0.008, CHROME_DARK)
+    }
+
+    // Inner well shadow: a dark disc just inboard of the tyre keeps daylight
+    // from showing through the wheel opening at oblique angles.
+    s.ink = TRIM
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, c.z - so*(hw + 0.020)), WHEEL_R*0.92, WHEEL_R*0.92, 0.020, TRIM)
+}
+
+fn build_wheels(mut out: [f32], mut s: Mesh) {
+    for side in [-1.0f64, 1.0f64] {
+        build_wheel(mut out, mut s, AXLE_F, side)
+        build_wheel(mut out, mut s, AXLE_R, side)
+    }
+    // Axle tubes / half shafts, visible in the wheel openings.
+    s.ink = FRAME
+    box(mut out, mut s, p(AXLE_F, WHEEL_R, 0.0), 0.045, 0.045, 0.560, FRAME)
+    box(mut out, mut s, p(AXLE_R, WHEEL_R, 0.0), 0.055, 0.055, 0.560, FRAME)
+}
+
+fn build_chassis(mut out: [f32], mut s: Mesh) {
+    s.ink = FRAME
+    // Two long chassis rails and four cross members.
+    for side in [-1.0f64, 1.0f64] {
+        box(mut out, mut s, p(0.0, 0.290, side*0.360), 1.700, 0.050, 0.045, FRAME)
+    }
+    for x in [1.150f64, 0.500, -0.450, -1.100] {
+        box(mut out, mut s, p(x, 0.290, 0.0), 0.040, 0.035, 0.360, FRAME)
+    }
+    // Rear spring/shock stubs and a simple spare-wheel pan, kept low and dark.
+    for side in [-1.0f64, 1.0f64] {
+        box(mut out, mut s, p(-1.30, 0.240, side*0.400), 0.240, 0.020, 0.030, FRAME)
+    }
+}
+
+// Rear bumperettes: two short chrome blades either side of the tailgate.
+fn build_rear_bumpers(mut out: [f32], mut s: Mesh) {
+    for side in [-1.0f64, 1.0f64] {
+        s.ink = CHROME
+        box(mut out, mut s, p(BED_X0-0.040, 0.470, side*0.470), 0.032, 0.045, 0.185, CHROME)
+        s.ink = CHROME_DARK
+        box(mut out, mut s, p(BED_X0-0.075, 0.470, side*0.470), 0.008, 0.030, 0.150, CHROME_DARK)
+        // Bracket back to the bed floor.
+        s.ink = FRAME
+        box(mut out, mut s, p(BED_X0-0.015, 0.420, side*0.470), 0.028, 0.045, 0.045, FRAME)
+    }
+}
