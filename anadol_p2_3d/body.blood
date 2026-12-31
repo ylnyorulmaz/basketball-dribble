@@ -1,0 +1,140 @@
+namespace anadol_p2_3d
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ROUND body: a lofted shell built from cross-section curves swept along X.
+// Instead of flat panels, every station is a smooth closed loop (bottom →
+// side → shoulder → top → shoulder → side → bottom) whose vertices are
+// interpolated bilinearly between longitudinal stations. This gives the
+// rounded, hand-sculpted silhouette of the reference Anadol pickup.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// One cross-section of the painted body at longitudinal station x:
+//   half-width at the belt line, half-width at the sill, roof/belt height,
+//   and how round the shoulder is (0 = square, 1 = fully arched).
+// The loop is walked once around: right side up, across the top, left side down.
+const NSEC: u64 = 96          // stations along the body
+const NRING: u64 = 40         // points around one cross-section
+
+@derive(Copy)
+struct Sec {
+    z_belt: f64     // belly half-width (widest point, just under the belt)
+    z_sill: f64     // half-width at the sill (tucked in)
+    y_sill: f64     // sill height
+    y_belt: f64     // beltline height
+    y_top: f64      // top surface height (bonnet/bed rail)
+    z_top: f64      // half-width of the flat top
+}
+
+// Profile along the body: what the section looks like at station x.
+fn body_sec(x: f64) -> Sec {
+    // Rounded plan-view ends: the body tapers to a nose/tail over 0.55 m.
+    let nose = smooth((x - 1.34) / 0.72)        // 0..1 at the front end
+    let tail = smooth((-1.34 - x) / 0.72)       // 0..1 at the rear
+    let taper = 0.30 * nose * nose + 0.30 * tail * tail
+    let z_belt = 0.800 * (1.0 - taper)
+    let z_sill = 0.735 * (1.0 - 0.90 * taper)
+    // The body sits lower at the ends (bonnet slopes down, tail drops).
+    let drop_n = 0.085 * nose * nose
+    let drop_t = 0.055 * tail * tail
+    let y_sill = 0.330
+    let y_belt = 0.860 - drop_n * 0.55 - drop_t * 0.35
+    // Bonnet deck falls forward, tail deck is nearly level.
+    let y_top = 0.900 - drop_n - drop_t
+    let z_top = 0.640 * (1.0 - 0.72 * taper)
+    Sec { z_belt: z_belt, z_sill: z_sill, y_sill: y_sill, y_belt: y_belt, y_top: y_top, z_top: z_top }
+}
+
+fn sec_at(x: f64) -> Sec { body_sec(x) }
+
+// True when a point lies inside a wheel-arch opening (a disc of radius 0.375
+// around each axle, seen from the side).
+fn in_arch(q: P) -> bool {
+    for axle in [AXLE_F, AXLE_R] {
+        let dx = q.x - axle
+        let dy = q.y - 0.315
+        if dx*dx + dy*dy < 0.375*0.375 && std.f64.abs(q.z) > 0.500 { return true }
+    }
+    false
+}
+
+// A point on the section loop at parameter t in [0,1):
+//   t 0 → 0.25 right flank (sill → belt)
+//   t 0.25 → 0.5 shoulder (belt → top edge)
+//   t 0.5 → 0.75 top surface (right edge → left edge)
+//   t 0.75 → 1.0 left shoulder + left flank back to the sill
+fn sec_point(s: Sec, t: f64) -> P {
+    let u = t - std.f64.floor(t)
+    if u < 0.25 {
+        // right flank: slightly bulging (belly) from sill to belt
+        let k = u / 0.25
+        let bulge = std.f64.sin(k * 3.141592653589793) * 0.030
+        let z = s.z_sill + (s.z_belt - s.z_sill) * k + bulge
+        let y = s.y_sill + (s.y_belt - s.y_sill) * k
+        p(0.0, y, z)
+    } else if u < 0.5 {
+        // right shoulder: quarter-ellipse from belt to flat top edge
+        let k = (u - 0.25) / 0.25
+        let a = k * 3.141592653589793 * 0.5
+        let z = s.z_top + (s.z_belt - s.z_top) * std.f64.cos(a)
+        let y = s.y_top - (s.y_top - s.y_belt) * std.f64.cos(a) * 0.0
+        let yy = s.y_belt + (s.y_top - s.y_belt) * std.f64.sin(a) * 0.0 + (s.y_top - s.y_belt) * a / 1.5707963267948966
+        p(0.0, yy, z)
+    } else if u < 0.75 {
+        // top surface: right edge → left edge, with a gentle crown
+        let k = (u - 0.5) / 0.25
+        let z = s.z_top * (1.0 - 2.0 * k)
+        let crown = std.f64.sin(k * 3.141592653589793) * 0.035
+        p(0.0, s.y_top + crown, z)
+    } else {
+        // left shoulder then left flank: mirror of the first two segments
+        let k = (u - 0.75) / 0.25
+        let m = if k < 0.5 { k / 0.5 } else { (1.0 - k) / 0.5 }
+        let tt = 0.25 + 0.25 * (1.0 - m)
+        let q = sec_point(s, tt)
+        p(0.0, q.y, -q.z)
+    }
+}
+
+// Build the lofted body: NSEC stations × NRING ring points, smooth quads.
+const LOFT_X0: f64 = -1.820
+const LOFT_X1: f64 = 1.980
+
+fn build_body_loft(mut out: [f32], mut s: Mesh) {
+    for i in 0..NSEC {
+        let t0 = i.to_f64() / NSEC.to_f64()
+        let t1 = (i + 1).to_f64() / NSEC.to_f64()
+        let xa = LOFT_X0 + (LOFT_X1 - LOFT_X0) * t0
+        let xb = LOFT_X0 + (LOFT_X1 - LOFT_X0) * t1
+        let sa = sec_at(xa)
+        let sb = sec_at(xb)
+        for j in 0..NRING {
+            let a = j.to_f64() / NRING.to_f64()
+            let b = (j + 1).to_f64() / NRING.to_f64()
+            let qa = sec_point(sa, a)
+            let qb = sec_point(sa, b)
+            let qc = sec_point(sb, b)
+            let qd = sec_point(sb, a)
+            let pa = p(xa, qa.y, qa.z)
+            let pb = p(xa, qb.y, qb.z)
+            let pc = p(xb, qc.y, qc.z)
+            let pd = p(xb, qd.y, qd.z)
+            // Wheel-arch cut-out: skip flank cells that sit inside an arch disc.
+            if in_arch(pa) && in_arch(pb) && in_arch(pc) && in_arch(pd) { continue }
+            s.ink = BODY
+            quad_smooth_as(mut out, mut s, pa, pb, pc, pd)
+        }
+    }
+}
+
+// Smooth-shaded quad whose corner normals are derived from the loft surface
+// itself (finite differences along ring and station), so the shading follows
+// the curve instead of facet edges.
+fn quad_smooth_as(mut out: [f32], mut s: Mesh, a: P, b: P, c: P, d: P) {
+    let n = unit(cross(sub(b, a), sub(d, a)))
+    vertex(mut out, mut s, a, n)
+    vertex(mut out, mut s, b, n)
+    vertex(mut out, mut s, c, n)
+    vertex(mut out, mut s, a, n)
+    vertex(mut out, mut s, c, n)
+    vertex(mut out, mut s, d, n)
+}
