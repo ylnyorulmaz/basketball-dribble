@@ -82,6 +82,18 @@ fn build_cargo_bed(mut out: [f32], mut s: Mesh) {
             p(BED_X0+0.020, Y_BED_RAIL+0.006, side*(zo-0.024)),
             p(X_CAB_REAR-0.020, Y_BED_RAIL+0.006, side*(zo-0.024)),
             p(0.0, 1.0, 0.0), CHROME)
+        // Slatted rail posts standing on the bed sides, as on the reference:
+        // nine dark uprights on a thin top rail give the box its pickup look.
+        let np: u64 = 9
+        for k in 0..np {
+            let t = (k.to_f64() + 0.5) / np.to_f64()
+            let xp = (X_CAB_REAR - 0.100) + ((BED_X0 + 0.130) - (X_CAB_REAR - 0.100)) * t
+            s.ink = TRIM
+            box(mut out, mut s, p(xp, Y_BED_RAIL+0.072, side*(zo-0.026)), 0.016, 0.072, 0.022, TRIM)
+        }
+        // Top rail bar tying the posts together.
+        s.ink = TRIM
+        box(mut out, mut s, p((X_CAB_REAR + BED_X0)*0.5, Y_BED_RAIL+0.146, side*(zo-0.026)), (X_CAB_REAR - BED_X0)*0.5 - 0.13, 0.014, 0.024, TRIM)
     }
     // 3) Headboard: the cab's rear wall already closes the front of the bed;
     //    this adds the internal board and the cab/bed joint strap.
