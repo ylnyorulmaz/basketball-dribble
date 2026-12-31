@@ -1,0 +1,89 @@
+namespace p2model
+
+// Flat-sided pickup load box, 1960s style. Behind the cab there is a cab-high
+// headboard (matching the cutout), thin painted side walls with an inner
+// pressed rib, an open top, wheel-boxes intruding into the bed, timber slats
+// on the floor and a closed drop-down tailgate at the very back.
+// Bed runs from x=-0.690 to x=-2.035, bed floor y=0.700, top rail y=1.022.
+
+fn cargo(mut out: [f32],mut s: Mesh) {
+    let x0: f64=-0.668
+    let x1: f64=-2.040
+    let rail: f64=1.030
+    let floor_y: f64=0.705
+    for side in [-1.0f64,1.0f64] {
+        // Outer skin and top rolled rail (thin body-colour cap).
+        s.ink=BODY
+        face(mut out,mut s,p(x0,rail,side*0.691),p(x1,rail,side*0.686),p(x1,0.330,side*0.688),p(x0,0.330,side*0.692),p(0.0,0.0,side),BODY)
+        s.ink=BODY_L
+        face(mut out,mut s,p(x0,rail,side*0.691),p(x0,rail-0.016,side*0.672),p(x1,rail-0.016,side*0.667),p(x1,rail,side*0.686),p(0.0,1.0,0.0),BODY_L)
+        // Inner wall face (visible from above/inside), dark insert strip.
+        s.ink=BODY_D
+        face(mut out,mut s,p(x0-0.012,rail-0.020,side*0.668),p(x1+0.012,rail-0.020,side*0.663),p(x1+0.012,floor_y-0.012,side*0.665),p(x0-0.012,floor_y-0.012,side*0.670),p(0.0,0.0,-side),BODY_D)
+        // Three pressed horizontal beads on the outer bed flank.
+        s.ink=BODY_L
+        for k in 0..3 {
+            let y=0.505+k.to_f64()*0.115
+            face(mut out,mut s,p(x0-0.050,y,side*0.6925),p(x0-0.050,y+0.017,side*0.6925),p(x1+0.050,y+0.017,side*0.6875),p(x1+0.050,y,side*0.6875),p(0.0,0.0,side),BODY_L)
+        }
+        // Rear-wheel box inside the load floor (half rounded, pressed steel).
+        let cx=-1.176
+        for k in 0..12 {
+            let t=k.to_f64()/12.0
+            let u=(k+1).to_f64()/12.0
+            // Sloped shoulder and flat top: box width 0.25, height 0.255.
+            let xa=cx-0.250+0.500*t
+            let xb=cx-0.250+0.500*u
+            s.ink=BLACK
+            quad(mut out,mut s,p(xa,floor_y,side*0.409),p(xb,floor_y,side*0.409),p(xb,0.851,side*0.455),p(xa,0.851,side*0.455))
+        }
+        s.ink=DARKSTEEL
+        face(mut out,mut s,p(cx-0.250,0.851,side*0.455),p(cx+0.250,0.851,side*0.455),p(cx+0.250,0.851,side*0.590),p(cx-0.250,0.851,side*0.590),p(0.0,1.0,0.0),DARKSTEEL)
+        face(mut out,mut s,p(cx+0.250,0.851,side*0.590),p(cx+0.250,floor_y,side*0.675),p(cx-0.250,floor_y,side*0.675),p(cx-0.250,0.851,side*0.590),p(0.0,0.0,-side),DARKSTEEL)
+    }
+
+    // Headboard (front wall of load box, at cab rear), slightly higher than
+    // the side rails and painted body colour front and back.
+    s.ink=BODY
+    face(mut out,mut s,p(-0.666,1.150,-0.676),p(-0.666,1.150,0.676),p(-0.666,0.700,0.676),p(-0.666,0.700,-0.676),p(1.0,0.0,0.0),BODY)
+    s.ink=BODY_D
+    face(mut out,mut s,p(-0.684,1.150,0.676),p(-0.684,1.150,-0.676),p(-0.684,0.700,-0.676),p(-0.684,0.700,0.676),p(-1.0,0.0,0.0),BODY_D)
+    s.ink=CHROME
+    cuboid(mut out,mut s,p(-0.675,1.148,0.0),0.018,0.012,0.688,CHROME)
+
+    // Timber plank floor, 7 slats running fore-aft with 14mm gaps.
+    for k in 0..7 {
+        let w0=-0.620+k.to_f64()*0.178
+        let w1=w0+0.160
+        s.ink=WOOD
+        face(mut out,mut s,p(x0-0.026,floor_y,w0),p(x1+0.020,floor_y-0.006,w0),p(x1+0.020,floor_y-0.006,w1),p(x0-0.026,floor_y,w1),p(0.0,1.0,0.0),WOOD)
+        s.ink=WOOD_D
+        face(mut out,mut s,p(x0-0.026,floor_y+0.001,w1),p(x1+0.020,floor_y-0.005,w1),p(x1+0.020,floor_y-0.005,w1+0.016),p(x0-0.026,floor_y+0.001,w1+0.016),p(0.0,1.0,0.0),WOOD_D)
+    }
+    s.ink=BLACK
+    face(mut out,mut s,p(x0,0.661,-0.660),p(x1,0.661,-0.660),p(x1,0.661,0.660),p(x0,0.661,0.660),p(0.0,-1.0,0.0),BLACK)
+
+    // Tailgate, closed, drop-down type. Outer face centre slightly proud,
+    // ribbed with four subtle horizontal pressings; hinges and latches.
+    s.ink=BODY
+    face(mut out,mut s,p(-2.054,rail-0.004,-0.678),p(-2.054,rail-0.004,0.678),p(-2.054,0.660,0.678),p(-2.054,0.660,-0.678),p(-1.0,0.0,0.0),BODY)
+    s.ink=BODY_D
+    face(mut out,mut s,p(-2.040,rail-0.020,0.660),p(-2.040,rail-0.020,-0.660),p(-2.040,0.678,-0.660),p(-2.040,0.678,0.660),p(1.0,0.0,0.0),BODY_D)
+    s.ink=BODY_L
+    for k in 0..4 {
+        let y=0.734+k.to_f64()*0.068
+        face(mut out,mut s,p(-2.058,y,-0.612),p(-2.058,y+0.013,-0.612),p(-2.058,y+0.013,0.612),p(-2.058,y,0.612),p(-1.0,0.0,0.0),BODY_L)
+    }
+    s.ink=CHROME
+    cuboid(mut out,mut s,p(-2.056,rail-0.010,0.0),0.015,0.010,0.680,CHROME)
+    for side in [-1.0f64,1.0f64] {
+        s.ink=DARKSTEEL
+        cuboid(mut out,mut s,p(-2.006,rail-0.006,side*0.565),0.038,0.016,0.026,DARKSTEEL)
+        cuboid(mut out,mut s,p(-2.010,0.682,side*0.512),0.022,0.026,0.036,DARKSTEEL)
+        s.ink=CHROME
+        cuboid(mut out,mut s,p(-2.044,0.695,side*0.480),0.010,0.024,0.418,CHROME)
+    }
+    // Tiny black underframe/skid shadow line beneath the bed, stops floating.
+    s.ink=DARKSTEEL
+    cuboid(mut out,mut s,p(-1.410,0.590,0.0),0.520,0.050,0.480,DARKSTEEL)
+}

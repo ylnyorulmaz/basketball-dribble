@@ -10,7 +10,7 @@ function zoom(scale){distance=clamp(distance*scale,4.3,12);}
 $('rotate').onclick=()=>{auto=!auto;$('rotate').setAttribute('aria-pressed',String(auto));};
 $('wire').onclick=()=>{wire=!wire;for(const m of materials)m.wireframe=wire;$('wire').setAttribute('aria-pressed',String(wire));};
 $('front').onclick=()=>{yaw=-.59;pitch=.25;distance=7.25;};
-$('side').onclick=()=>{yaw=-Math.PI/2;pitch=.045;distance=7.25;};
+$('side').onclick=()=>{yaw=0;pitch=.045;distance=7.25;};
 $('rear').onclick=()=>{yaw=2.54;pitch=.22;distance=7.25;};
 $('zoom-in').onclick=()=>zoom(.85);$('zoom-out').onclick=()=>zoom(1/.85);
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));},{passive:false});
@@ -52,8 +52,8 @@ try{
  groundMesh.rotation.x=-Math.PI/2;groundMesh.receiveShadow=true;scene.add(groundMesh);
  const stagePlate=new THREE.Mesh(new THREE.CircleGeometry(5.55,96),new THREE.MeshStandardMaterial({color:'#375461',roughness:.55,metalness:.1}));
  stagePlate.rotation.x=-Math.PI/2;stagePlate.position.y=.004;stagePlate.receiveShadow=true;scene.add(stagePlate);
- const {instance}=await WebAssembly.instantiateStreaming(fetch('./anadol.wasm?v=3'),{});
- const e=instance.exports;e.__wasm_call_ctors?.();if(e.anadol_version()!==3)throw Error('Stale WASM version');
+ const {instance}=await WebAssembly.instantiateStreaming(fetch('./anadol.wasm?v=4'),{});
+ const e=instance.exports;e.__wasm_call_ctors?.();if(e.anadol_version()!==4)throw Error('Stale WASM version');
  const capacity=e.anadol_capacity(),pointer=e.blood_alloc(capacity*4,16)>>>0;if(!pointer)throw Error('WASM allocation failed');
  const start=performance.now(),count=e.anadol_model(pointer,capacity),elapsed=performance.now()-start;
  if(!count||count%3!==0||count*10>capacity)throw Error('Invalid Blood mesh output');
@@ -82,7 +82,8 @@ try{
   $('view').textContent=`${Math.round(yaw*180/Math.PI)%360}° · ${software?'CPU RENDER':'GPU VIEW'}`;
   requestAnimationFrame(frame);
  }
- window.anadolDebug={version:e.anadol_version(),gpu,softwareGPU:software,vertices:count,triangles:count/3,generationMs:elapsed,producer:'Blood WASM anadol_model',bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},groups:[...groups].map(([k,g])=>[k,g.length]),get frames(){return frames},get view(){return {yaw,pitch,distance,auto,wire}},info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})};
+ window.__setView=(y,p,d)=>{yaw=y;pitch=p;if(d)distance=d;};
+window.anadolDebug={version:e.anadol_version(),gpu,softwareGPU:software,vertices:count,triangles:count/3,generationMs:elapsed,producer:'Blood WASM anadol_model',bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},groups:[...groups].map(([k,g])=>[k,g.length]),get frames(){return frames},get view(){return {yaw,pitch,distance,auto,wire}},info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})};
  canvas.addEventListener('webglcontextlost',ev=>{ev.preventDefault();fail(Error('WebGL context lost; reload required'));});
  requestAnimationFrame(frame);
 }catch(e){fail(e);}

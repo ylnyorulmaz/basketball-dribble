@@ -1,0 +1,117 @@
+namespace p2model
+
+// Wheels matched to the reference cutout: 13in steel rims, narrow tall tyres
+// with a moderately rounded shoulder, deep body-colour black wells, chrome
+// "dog dish" centre caps and a thin bright rim ring. All generated in Blood.
+
+fn wheel4(mut out: [f32],mut s: Mesh,c: P,width: f64) {
+    let r: f64=0.322
+    let hw: f64=width*0.5
+    let rimr: f64=0.185
+    let sh: f64=r-0.012
+    // Tread: outer surface of the tyre, a cylinder revolved about the X axis.
+    // 72 angular steps, 10 axial rings.
+    for i in 0..72 {
+        let a=i.to_f64()/72.0*6.283185307179586
+        let b=(i+1).to_f64()/72.0*6.283185307179586
+        let ca=std.f64.cos(a)
+        let sa=std.f64.sin(a)
+        let cb=std.f64.cos(b)
+        let sb=std.f64.sin(b)
+        for j in 0..10 {
+            let t=j.to_f64()/10.0
+            let u=(j+1).to_f64()/10.0
+            let x0=c.x-hw+2.0*hw*t
+            let x1=c.x-hw+2.0*hw*u
+            let y0=c.y+r*ca
+            let z0=c.z+r*sa
+            let y1=c.y+r*cb
+            let z1=c.z+r*sb
+            s.ink=RUBBER
+            quad(mut out,mut s,p(x0,y0,z0),p(x0,y1,z1),p(x1,y1,z1),p(x1,y0,z0))
+        }
+    }
+    // Tyre shoulders (both sides) rolling in to the rim: curved, not a flat disc.
+    for side in [-1.0f64,1.0f64] {
+        let xo=c.x+side*hw
+        for i in 0..72 {
+            let a=i.to_f64()/72.0*6.283185307179586
+            let b=(i+1).to_f64()/72.0*6.283185307179586
+            for j in 0..5 {
+                let t=j.to_f64()/5.0
+                let u=(j+1).to_f64()/5.0
+                let ra=r-0.012-(sh-rimr)*t*t
+                let rb=r-0.012-(sh-rimr)*u*u
+                let xa=xo-side*(r-rimr)*(1.0-std.f64.sqrt(std.f64.max(0.0,1.0-t*t)))
+                let xb=xo-side*(r-rimr)*(1.0-std.f64.sqrt(std.f64.max(0.0,1.0-u*u)))
+                let y0=c.y+ra*std.f64.cos(a)
+                let z0=c.z+ra*std.f64.sin(a)
+                let y1=c.y+rb*std.f64.cos(a)
+                let z1=c.z+rb*std.f64.sin(a)
+                let y2=c.y+rb*std.f64.cos(b)
+                let z2=c.z+rb*std.f64.sin(b)
+                let y3=c.y+ra*std.f64.cos(b)
+                let z3=c.z+ra*std.f64.sin(b)
+                s.ink=RUBBER
+                if side>0.0 { quad(mut out,mut s,p(xa,y0,z0),p(xb,y1,z1),p(xb,y2,z2),p(xa,y3,z3)) }
+                else { quad(mut out,mut s,p(xa,y0,z0),p(xa,y3,z3),p(xb,y2,z2),p(xb,y1,z1)) }
+            }
+        }
+    }
+    // Bright steel rim ring and painted dish at both sides (one flat face at
+    // each side, never both at the same x, so the far side can never look like
+    // a second overlapping disc in exact profile).
+    for side in [-1.0f64,1.0f64] {
+        let xface=c.x+side*(hw-0.010)
+        for i in 0..72 {
+            let a=i.to_f64()/72.0*6.283185307179586
+            let b=(i+1).to_f64()/72.0*6.283185307179586
+            // Chrome rim ring annulus: 0.185 -> 0.158.
+            let o0=p(xface,c.y+rimr*std.f64.cos(a),c.z+rimr*std.f64.sin(a))
+            let o1=p(xface,c.y+rimr*std.f64.cos(b),c.z+rimr*std.f64.sin(b))
+            let ii0=p(xface,c.y+0.158*std.f64.cos(a),c.z+0.158*std.f64.sin(a))
+            let ii1=p(xface,c.y+0.158*std.f64.cos(b),c.z+0.158*std.f64.sin(b))
+            s.ink=CHROME
+            if side>0.0 { face(mut out,mut s,o0,o1,ii1,ii0,p(side,0.0,0.0),CHROME) } else { face(mut out,mut s,o1,o0,ii0,ii1,p(side,0.0,0.0),CHROME) }
+            // Recessed painted dish, from 0.168 to 0.098 at deeper x.
+            let xd=xface-side*0.030
+            let d0=p(xd,c.y+0.158*std.f64.cos(a),c.z+0.158*std.f64.sin(a))
+            let d1=p(xd,c.y+0.158*std.f64.cos(b),c.z+0.158*std.f64.sin(b))
+            let d2=p(xd,c.y+0.098*std.f64.cos(b),c.z+0.098*std.f64.sin(b))
+            let d3=p(xd,c.y+0.098*std.f64.cos(a),c.z+0.098*std.f64.sin(a))
+            s.ink=RIM
+            if side>0.0 { face(mut out,mut s,d0,d1,d2,d3,p(side,0.0,0.0),RIM) } else { face(mut out,mut s,d1,d0,d3,d2,p(side,0.0,0.0),RIM) }
+            // Dark inner drum so the centre has depth.
+            let e0=p(xd-side*0.012,c.y+0.098*std.f64.cos(a),c.z+0.098*std.f64.sin(a))
+            let e1=p(xd-side*0.012,c.y+0.098*std.f64.cos(b),c.z+0.098*std.f64.sin(b))
+            let e2=p(xd-side*0.012,c.y+0.054*std.f64.cos(b),c.z+0.054*std.f64.sin(b))
+            let e3=p(xd-side*0.012,c.y+0.054*std.f64.cos(a),c.z+0.054*std.f64.sin(a))
+            s.ink=BLACK
+            if side>0.0 { face(mut out,mut s,e0,e1,e2,e3,p(side,0.0,0.0),BLACK) } else { face(mut out,mut s,e1,e0,e3,e2,p(side,0.0,0.0),BLACK) }
+        }
+        // Chrome hub-cap dome in the centre (cap sits just proud of the dish).
+        s.ink=CHROME
+        let chx=c.x+side*(hw-0.004)
+        ball(mut out,mut s,p(chx,c.y,c.z),0.020,0.058,0.058,CHROME)
+    }
+    // Six shallow circumferential tread grooves (rubber ribs) on the tread.
+    for k in 0..6 {
+        let xg=c.x-hw+0.024+k.to_f64()*0.0195
+        for i in 0..24 {
+            let a=i.to_f64()/24.0*6.283185307179586
+            let b=(i+1).to_f64()/24.0*6.283185307179586
+            let ya=(r-0.001)*std.f64.cos(a)
+            let za=(r-0.001)*std.f64.sin(a)
+            let yb=(r-0.001)*std.f64.cos(b)
+            let zb=(r-0.001)*std.f64.sin(b)
+            s.ink=BLACK
+            face(mut out,mut s,p(xg-0.004,c.y+ya,c.z+za),p(xg+0.004,c.y+ya,c.z+za),p(xg+0.004,c.y+yb,c.z+zb),p(xg-0.004,c.y+yb,c.z+zb),p(0.0,ya/0.322,za/0.322),BLACK)
+        }
+    }
+}
+fn wheels4(mut out: [f32],mut s: Mesh) {
+    for side in [-1.0f64,1.0f64] {
+        wheel4(mut out,mut s,p(1.188,0.322,side*0.598),0.150)
+        wheel4(mut out,mut s,p(-1.176,0.322,side*0.598),0.150)
+    }
+}

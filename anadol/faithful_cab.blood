@@ -1,0 +1,100 @@
+namespace p2model
+
+// Hand-shaped pickup cabin, cutout reference v4. Compact single-row cab with
+// a proper sloping windscreen, chamfered roof corners, one large door pane,
+// and real glass thickness. Uses the BODY palette from faithful_body.blood.
+
+fn cab_shell(mut out: [f32],mut s: Mesh) {
+    let belt: f64=0.891
+    let roof: f64=1.392
+    let xws: f64=0.735
+    let xwt: f64=0.452
+    let xrb: f64=-0.700
+    let xrt: f64=-0.612
+    let zb: f64=0.676
+    let zt: f64=0.556
+
+    for side in [-1.0f64,1.0f64] {
+        let sg=side
+        // 1) Painted lower door/quarter panel, from beltline up to window sill.
+        s.ink=BODY
+        face(mut out,mut s,p(xws,belt,sg*zb),p(xws,0.992,sg*zb),p(xrb,0.992,sg*zb),p(xrb,belt,sg*zb),p(0.0,0.0,sg),BODY)
+        // 2) A-pillar: compound-shaped body-coloured blade from door front to roof.
+        face(mut out,mut s,p(xws,0.992,sg*zb),p(xwt,roof,sg*zt),p(xwt-0.060,roof,sg*zt),p(xws-0.088,0.992,sg*zb),p(0.0,0.0,sg),BODY)
+        // 3) B-pillar / rear cab corner post, leaning inboard as it rises.
+        face(mut out,mut s,p(xrb,0.992,sg*zb),p(xrb+0.062,0.992,sg*zb),p(xrt+0.062,roof,sg*zt),p(xrt,roof,sg*zt),p(0.0,0.0,sg),BODY)
+        // 4) Roof rail: painted band above the glass, slightly curved shoulder.
+        face(mut out,mut s,p(xwt-0.052,roof,sg*zt),p(xwt-0.052,roof-0.030,sg*(zt+0.003)),p(xrt+0.052,roof-0.030,sg*(zt+0.003)),p(xrt+0.052,roof,sg*zt),p(0.0,0.9,sg),BODY)
+        // 5) Sill trim, thin bright strip.
+        s.ink=CHROME
+        face(mut out,mut s,p(xws-0.040,0.985,sg*(zb+0.004)),p(xws-0.040,0.999,sg*(zb+0.004)),p(xrb+0.030,0.999,sg*(zb+0.004)),p(xrb+0.030,0.985,sg*(zb+0.004)),p(0.0,0.0,sg),CHROME)
+        // 6) Side window: trapezoid inset from all pillars. Body-coloured
+        //    surround remains visible around its perimeter. Dark blue-grey
+        //    glass with a faint specular and a black gasket.
+        let a=p(xws-0.118,1.012,sg*zb)
+        let b=p(xwt-0.094,roof-0.038,sg*zt)
+        let c=p(xrt+0.098,roof-0.038,sg*zt)
+        let d=p(xrb+0.078,1.012,sg*zb)
+        s.ink=BODY_D
+        face(mut out,mut s,p(a.x-0.014,a.y-0.014,sg*(zb+0.002)),p(b.x-0.010,b.y+0.012,sg*(zt+0.002)),p(c.x+0.010,b.y+0.012,sg*(zt+0.002)),p(d.x+0.014,a.y-0.014,sg*(zb+0.002)),p(0.0,0.0,sg),BODY_D)
+        s.ink=GLASS
+        face(mut out,mut s,a,b,c,d,p(0.0,0.0,sg),GLASS)
+        // 7) Rain gutter: a fine bright bead running along roof edge.
+        s.ink=CHROME
+        face(mut out,mut s,p(xwt-0.030,roof+0.004,sg*(zt+0.010)),p(xwt-0.030,roof+0.014,sg*(zt+0.010)),p(xrt+0.012,roof+0.014,sg*(zt+0.010)),p(xrt+0.012,roof+0.004,sg*(zt+0.010)),p(0.0,0.6,sg),CHROME)
+        // 8) Door furniture: chrome handle, lock barrel, shut lines, bright belt.
+        s.ink=CHROME
+        ball(mut out,mut s,p(xrb+0.190,0.934,sg*(zb+0.006)),0.056,0.014,0.020,CHROME)
+        s.ink=DARKSTEEL
+        ball(mut out,mut s,p(xrb+0.155,0.934,sg*(zb+0.024)),0.012,0.012,0.008,DARKSTEEL)
+        s.ink=BODY_D
+        face(mut out,mut s,p(xws-0.024,belt+0.010,sg*(zb+0.001)),p(xws-0.024,0.988,sg*(zb+0.001)),p(xws-0.040,0.988,sg*(zb+0.001)),p(xws-0.040,belt+0.010,sg*(zb+0.001)),p(0.0,0.0,sg),BODY_D)
+        face(mut out,mut s,p(xrb+0.016,belt+0.010,sg*(zb+0.001)),p(xrb+0.016,0.988,sg*(zb+0.001)),p(xrb+0.033,0.988,sg*(zb+0.001)),p(xrb+0.033,belt+0.010,sg*(zb+0.001)),p(0.0,0.0,sg),BODY_D)
+        // 9) Wing mirror: chrome stalk + round head, mounted forward of the A-pillar.
+        s.ink=CHROME
+        cuboid(mut out,mut s,p(xws+0.018,0.938,sg*(zb+0.032)),0.018,0.012,0.032,CHROME)
+        ball(mut out,mut s,p(xws+0.030,0.958,sg*(zb+0.090)),0.016,0.040,0.040,CHROME)
+        ball(mut out,mut s,p(xws+0.036,0.958,sg*(zb+0.104)),0.004,0.030,0.030,GLASS)
+
+        // 10) Wheel-arch reference line running from door rear to bed side.
+        s.ink=CHROME
+        face(mut out,mut s,p(xrb,belt+0.002,sg*(zb+0.001)),p(xrb,belt+0.011,sg*(zb+0.001)),p(xrb-0.040,belt+0.011,sg*(zb+0.001)),p(xrb-0.040,belt+0.002,sg*(zb+0.001)),p(0.0,0.0,sg),CHROME)
+    }
+
+    // Roof: rounded-edge cap, slightly crowned (not flat).
+    for k in 0..8 {
+        let t=k.to_f64()/8.0
+        let u=(k+1).to_f64()/8.0
+        let xa=xrt+(xwt-xrt)*t
+        let xb=xrt+(xwt-xrt)*u
+        let za=zt*std.f64.sqrt(std.f64.max(0.05,1.0-0.66*(2.0*t-1.0)*(2.0*t-1.0)))
+        let zbk=zt*std.f64.sqrt(std.f64.max(0.05,1.0-0.66*(2.0*u-1.0)*(2.0*u-1.0)))
+        let ya=roof+0.019*(1.0-0.9*(2.0*t-1.0)*(2.0*t-1.0))
+        let yb=roof+0.019*(1.0-0.9*(2.0*u-1.0)*(2.0*u-1.0))
+        s.ink=BODY_L
+        quad(mut out,mut s,p(xa,ya,-za),p(xa,ya,za),p(xb,yb,zbk),p(xb,yb,-zbk))
+    }
+    // Roof perimeter strip down to rails (thin, painted).
+    s.ink=BODY
+    for side in [-1.0f64,1.0f64] {
+        face(mut out,mut s,p(xwt,roof,sg_roof(side)*zt),p(xwt,roof-0.012,sg_roof(side)*(zt+0.010)),p(xrt,roof-0.012,sg_roof(side)*(zt+0.010)),p(xrt,roof,sg_roof(side)*zt),p(0.0,0.5,side),BODY)
+    }
+
+    // Windscreen: 10 strips wide, sloping back from the cowl to the roof.
+    for k in 0..10 {
+        let t=k.to_f64()/10.0
+        let u=(k+1).to_f64()/10.0
+        let x0=xws-0.022+0.022*t
+        let x1=xws-0.022-0.022*u+0.0
+        let xa=xws-0.026-(xws-0.026-xwt-0.034)*t
+        let xb=xws-0.026-(xws-0.026-xwt-0.034)*u
+        let y0=0.996+(roof-0.038-0.996)*t
+        let y1=0.996+(roof-0.038-0.996)*u
+        let w0=zb-0.140-(zb-0.140-(zt-0.092))*t
+        let w1=zb-0.140-(zb-0.140-(zt-0.092))*u
+        let _=(x0,x1)
+        s.ink=GLASS
+        quad(mut out,mut s,p(xa,y0,-w0),p(xa,y0,w0),p(xb,y1,w1),p(xb,y1,-w1))
+    }
+}
+fn sg_roof(side: f64) -> f64 { side }

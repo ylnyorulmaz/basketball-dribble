@@ -1,0 +1,132 @@
+namespace p2model
+
+// 1972-style cowl, lamps, grille, bumper and tail lamps for the ref cutout.
+// Round twin-lens high beams, fine vertical grille in a rounded rectangle:
+// curved lower corners on the bumper ends; round amber indicator pods.
+
+fn front_face(mut out: [f32],mut s: Mesh) {
+    // Black grille recess with rounded top corners forming a softened surf.
+    s.ink=BLACK
+    cuboid(mut out,mut s,p(2.090,0.672,0.0),0.020,0.128,0.343,BLACK)
+    // Thin chrome surround: four strips (top/bottom arched by beads at corners).
+    s.ink=CHROME
+    cuboid(mut out,mut s,p(2.112,0.800,0.0),0.015,0.011,0.352,CHROME)
+    cuboid(mut out,mut s,p(2.112,0.546,0.0),0.015,0.010,0.352,CHROME)
+    for side in [-1.0f64,1.0f64] {
+        cuboid(mut out,mut s,p(2.112,0.672,side*0.345),0.015,0.126,0.010,CHROME)
+        for k in 0..5 {
+            let yy=0.604+0.134*k.to_f64()/4.0
+            ball(mut out,mut s,p(2.116,yy,side*0.345),0.010,0.019,0.012,CHROME)
+        }
+    }
+    // Fine vertical grille bars, spacing 28mm; bright front edge, dark inset.
+    for k in 0..22 {
+        let z=-0.308+0.616*k.to_f64()/21.0
+        s.ink=CHROME
+        face(mut out,mut s,p(2.114,0.556,z-0.0055),p(2.114,0.790,z-0.0055),p(2.114,0.790,z+0.0055),p(2.114,0.556,z+0.0055),p(1.0,0.0,0.0),CHROME)
+        s.ink=DARKSTEEL
+        face(mut out,mut s,p(2.120,0.566,z-0.002),p(2.120,0.780,z-0.002),p(2.120,0.780,z+0.002),p(2.120,0.566,z+0.002),p(1.0,0.0,0.0),DARKSTEEL)
+    }
+    // Central badge, round inside grille.
+    s.ink=CHROME
+    ball(mut out,mut s,p(2.127,0.687,0.0),0.012,0.045,0.042,CHROME)
+    s.ink=AMBER
+    ball(mut out,mut s,p(2.137,0.687,0.0),0.005,0.026,0.026,AMBER)
+
+    // Headlights sit at fender tops: two round lamps per side in the 1972
+    // reference? The cutout clearly shows one large lamp per fender with a
+    // smaller round signal just below outer corner. Build big + small.
+    for side in [-1.0f64,1.0f64] {
+        let lz=side*0.523
+        // Chrome bezel / dark housing / lens: stepped concentric parts.
+        s.ink=BLACK
+        ball(mut out,mut s,p(2.058,0.723,lz),0.026,0.131,0.131,BLACK)
+        s.ink=CHROME
+        ball(mut out,mut s,p(2.078,0.723,lz),0.024,0.122,0.122,CHROME)
+        s.ink=WINDOW
+        ball(mut out,mut s,p(2.095,0.723,lz),0.014,0.101,0.101,WINDOW)
+        s.ink=CHROME
+        ball(mut out,mut s,p(2.107,0.723,lz),0.005,0.031,0.031,CHROME)
+        // Spherical amber signal under the headlamp, outboard.
+        s.ink=CHROME
+        ball(mut out,mut s,p(2.070,0.523,side*0.604),0.022,0.052,0.052,CHROME)
+        s.ink=AMBER
+        ball(mut out,mut s,p(2.085,0.523,side*0.604),0.020,0.043,0.043,AMBER)
+        // Small cream parking lamp next to grille rail.
+        s.ink=IVORY
+        ball(mut out,mut s,p(2.086,0.675,side*0.398),0.013,0.030,0.030,IVORY)
+    }
+    // Nose number-plate backing between bumper and grille (blank plate).
+    s.ink=IVORY
+    cuboid(mut out,mut s,p(2.088,0.489,0.0),0.012,0.038,0.155,IVORY)
+    s.ink=BLACK
+    cuboid(mut out,mut s,p(2.100,0.489,0.0),0.004,0.029,0.139,BLACK)
+
+    // Chrome bright bumper, curved down at both corners to match the photo.
+    for k in 0..18 {
+        let t=k.to_f64()/18.0
+        let u=(k+1).to_f64()/18.0
+        let z0=-0.775+1.55*t
+        let z1=-0.775+1.55*u
+        let d0=clamp01((std.f64.abs(z0)-0.590)/0.185)
+        let d1=clamp01((std.f64.abs(z1)-0.590)/0.185)
+        let x0=2.128-0.128*d0*d0
+        let x1=2.128-0.128*d1*d1
+        let y0=0.410+0.028*d0
+        let y1=0.410+0.028*d1
+        s.ink=CHROME
+        face(mut out,mut s,p(x0,y0+0.062,z0),p(x1,y1+0.062,z1),p(x1,y1,z1),p(x0,y0,z0),p(0.94,0.12,0.0),CHROME)
+    }
+    // Chrome bumper's upper edge highlight and lower shadow line.
+    for k in 0..18 {
+        let t=k.to_f64()/18.0
+        let u=(k+1).to_f64()/18.0
+        let z0=-0.775+1.55*t
+        let z1=-0.775+1.55*u
+        let d0=clamp01((std.f64.abs(z0)-0.590)/0.185)
+        let d1=clamp01((std.f64.abs(z1)-0.590)/0.185)
+        s.ink=CHROME
+        face(mut out,mut s,p(2.138-0.128*d0*d0,0.479+0.028*d0,z0),p(2.138-0.128*d1*d1,0.479+0.028*d1,z1),p(2.128-0.128*d1*d1,0.479+0.028*d1,z1),p(2.128-0.128*d0*d0,0.479+0.028*d0,z0),p(0.5,0.86,0.0),CHROME)
+    }
+    // Two overriders/bumper bolts, each side.
+    for side in [-1.0f64,1.0f64] {
+        s.ink=CHROME
+        ball(mut out,mut s,p(2.150,0.446,side*0.415),0.022,0.048,0.034,CHROME)
+        s.ink=DARKSTEEL
+        ball(mut out,mut s,p(2.172,0.446,side*0.415),0.008,0.031,0.021,DARKSTEEL)
+        // Front indicator/parking lamp low in the valance, wraps around corner.
+        s.ink=AMBER
+        ball(mut out,mut s,p(2.070,0.418,side*0.700),0.012,0.022,0.026,AMBER)
+    }
+    // Bonnet centre bead from cowl to grille crown, thin and polished.
+    s.ink=CHROME
+    for k in 0..12 {
+        let t=k.to_f64()/12.0
+        let u=(k+1).to_f64()/12.0
+        let x0=0.790+(2.040-0.790)*t
+        let x1=0.790+(2.040-0.790)*u
+        let y0=0.985-0.127*t*t
+        let y1=0.985-0.127*u*u
+        face(mut out,mut s,p(x0,y0,0.006),p(x0,y0,-0.006),p(x1,y1,-0.005),p(x1,y1,0.005),p(0.0,1.0,0.0),CHROME)
+    }
+}
+fn back_face(mut out: [f32],mut s: Mesh) {
+    // Early pickup tail: no rear bumper; hexagonal-ish red lights, flanked
+    // by small reflectors; small number-plate holder low in tailgate centre.
+    for side in [-1.0f64,1.0f64] {
+        s.ink=BLACK
+        ball(mut out,mut s,p(-2.067,0.695,side*0.480),0.012,0.078,0.079,BLACK)
+        s.ink=RED
+        ball(mut out,mut s,p(-2.080,0.695,side*0.480),0.010,0.063,0.065,RED)
+        s.ink=AMBER
+        ball(mut out,mut s,p(-2.088,0.646,side*0.480),0.006,0.025,0.043,AMBER)
+        s.ink=CHROME
+        ball(mut out,mut s,p(-2.074,0.560,side*0.555),0.012,0.020,0.022,CHROME)
+    }
+    s.ink=IVORY
+    cuboid(mut out,mut s,p(-2.068,0.548,0.0),0.011,0.040,0.150,IVORY)
+    s.ink=BLACK
+    cuboid(mut out,mut s,p(-2.080,0.548,0.0),0.004,0.032,0.134,BLACK)
+    s.ink=CHROME
+    cuboid(mut out,mut s,p(-2.062,0.489,0.0),0.020,0.014,0.320,CHROME)
+}

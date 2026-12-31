@@ -1,0 +1,40 @@
+namespace p2model
+
+// Shared colour palette for v4 faithful pickup. Dark blue-green body, dark
+// glass, polished chrome, rubber, light signal lenses, and a wooden load bed.
+const BODY: Ink = Ink { r:0.0055, g:0.115, b:0.195, m:0.47 }
+const BODY_L: Ink = Ink { r:0.012, g:0.190, b:0.275, m:0.50 }
+const BODY_D: Ink = Ink { r:0.003, g:0.062, b:0.115, m:0.48 }
+const GLASS: Ink = Ink { r:0.035, g:0.104, b:0.128, m:0.85 }
+const INKSEAL: Ink = Ink { r:0.010, g:0.015, b:0.017, m:0.02 }
+const BLACK: Ink = Ink { r:0.012, g:0.016, b:0.018, m:0.05 }
+const RUBBER: Ink = Ink { r:0.011, g:0.013, b:0.015, m:0.02 }
+const CHROME: Ink = Ink { r:0.67, g:0.74, b:0.78, m:1.0 }
+const RIM: Ink = Ink { r:0.50, g:0.56, b:0.60, m:0.95 }
+const DARKSTEEL: Ink = Ink { r:0.12, g:0.15, b:0.17, m:0.60 }
+const WINDOW: Ink = Ink { r:0.58, g:0.64, b:0.67, m:1.0 }
+const IVORY: Ink = Ink { r:0.79, g:0.78, b:0.69, m:0.18 }
+const AMBER: Ink = Ink { r:0.76, g:0.32, b:0.038, m:0.15 }
+const RED: Ink = Ink { r:0.58, g:0.025, b:0.015, m:0.18 }
+const WOOD: Ink = Ink { r:0.29, g:0.19, b:0.105, m:0.03 }
+const WOOD_D: Ink = Ink { r:0.105, g:0.067, b:0.038, m:0.01 }
+
+fn p2_axle_x(front: bool) -> f64 { if front { 1.188 } else { -1.176 } }
+fn p2_flank_w(y: f64) -> f64 {
+    // Flat door flank, rolling inward slightly at the beltline shoulder.
+    let t=clamp01((y-0.336)/0.575)
+    let roll=(t-0.90)*(t-0.90)*0.40
+    0.700-roll
+}
+fn p2_arch_y(x: f64) -> f64 {
+    // For the panel flank the arch cut is a 0.368m radius semicircle above
+    // the axle line at y=0.320. Outside an arch, returns 0.
+    for f in [true,false] {
+        let cx=p2_axle_x(f)
+        let dx=x-cx
+        if dx>=-0.366 && dx<=0.366 {
+            return 0.320+std.f64.sqrt(std.f64.max(0.0,0.366*0.366-dx*dx))
+        }
+    }
+    0.0
+}
