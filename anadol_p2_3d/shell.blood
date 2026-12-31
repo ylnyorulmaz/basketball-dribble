@@ -123,18 +123,33 @@ fn build_hood(mut out: [f32], mut s: Mesh) {
             quad_smooth(mut out, mut s, p0, p1, p2, p3, n0, n1, n2, n3)
         }
     }
-    // Central crease: a fine raised spine along the centre line.
-    for k in 0..24 {
-        let t = k.to_f64() / 24.0
-        let u = (k+1).to_f64() / 24.0
-        let xa = X_COWL + (X_NOSE - X_COWL) * t
-        let xb = X_COWL + (X_NOSE - X_COWL) * u
-        let ya = hood_height(xa) + hood_crown(0.0) + 0.006
-        let yb = hood_height(xb) + hood_crown(0.0) + 0.006
-        s.ink = BODY_LIGHT
-        face_out(mut out, mut s,
-            p(xa, ya, 0.0), p(xb, yb, 0.0), p(xb, yb - 0.008, 0.014), p(xa, ya - 0.008, 0.014),
-            p(0.0, 1.0, 0.15), BODY_LIGHT)
+    // Twin longitudinal creases: two raised ribs either side of the centre
+    // line, as on the reference pickup's bonnet.
+    for zc in [-0.170f64, 0.170f64] {
+        for k in 0..24 {
+            let t = k.to_f64() / 24.0
+            let u = (k+1).to_f64() / 24.0
+            let xa = X_COWL + (X_NOSE - X_COWL) * t
+            let xb = X_COWL + (X_NOSE - X_COWL) * u
+            let wa = hood_half(xa)
+            let wb = hood_half(xb)
+            let ua = zc / wa
+            let ub = zc / wb
+            let ya = hood_height(xa) + hood_crown(ua) + 0.007
+            let yb = hood_height(xb) + hood_crown(ub) + 0.007
+            s.ink = BODY_LIGHT
+            face_out(mut out, mut s,
+                p(xa, ya, zc - 0.016), p(xb, yb, zc - 0.016),
+                p(xb, yb, zc + 0.016), p(xa, ya, zc + 0.016),
+                p(0.0, 1.0, 0.0), BODY_LIGHT)
+            s.ink = BODY_DARK
+            quad_out(mut out, mut s,
+                p(xa, ya - 0.007, zc - 0.016), p(xb, yb - 0.007, zc - 0.016),
+                p(xb, yb - 0.007, zc - 0.018), p(xa, ya - 0.007, zc - 0.018))
+            quad_out(mut out, mut s,
+                p(xa, ya - 0.007, zc + 0.018), p(xb, yb - 0.007, zc + 0.018),
+                p(xb, yb - 0.007, zc + 0.016), p(xa, ya - 0.007, zc + 0.016))
+        }
     }
     // Shut line where the bonnet meets the front wings (both sides): a thin
     // dark bead sitting 3 mm proud of the panel, 20 segments per side.

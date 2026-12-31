@@ -9,7 +9,7 @@ namespace anadol_p2_3d
 const X_WT: f64 = 0.800     // windscreen top x
 const X_CAB_TOP_REAR: f64 = -0.325
 const Z_BELT: f64 = 0.715   // cab half-width at the beltline
-const Z_ROOF: f64 = 0.585   // half-width at the roof rail
+const Z_ROOF: f64 = 0.545   // half-width at the roof rail (rounder greenhouse)
 
 fn build_cab(mut out: [f32], mut s: Mesh) {
     for side in [-1.0f64, 1.0f64] {
@@ -101,8 +101,8 @@ fn build_cab(mut out: [f32], mut s: Mesh) {
         let xb = X_CAB_TOP_REAR - 0.045 + (X_WT - X_CAB_TOP_REAR + 0.045) * u
         let wa = Z_ROOF * std.f64.sqrt(std.f64.max(0.05, 1.0 - 0.70*(2.0*t-1.0)*(2.0*t-1.0)))
         let wb = Z_ROOF * std.f64.sqrt(std.f64.max(0.05, 1.0 - 0.70*(2.0*u-1.0)*(2.0*u-1.0)))
-        let ya = Y_ROOF - 0.012 * (2.0*t-1.0)*(2.0*t-1.0)
-        let yb = Y_ROOF - 0.012 * (2.0*u-1.0)*(2.0*u-1.0)
+        let ya = Y_ROOF - 0.030 * (2.0*t-1.0)*(2.0*t-1.0)
+        let yb = Y_ROOF - 0.030 * (2.0*u-1.0)*(2.0*u-1.0)
         quad_out(mut out, mut s, p(xa, ya, -wa), p(xa, ya, wa), p(xb, yb, wb), p(xb, yb, -wb))
     }
     // Rain gutters along both roof rails.

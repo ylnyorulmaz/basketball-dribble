@@ -7,7 +7,7 @@ namespace anadol_p2_3d
 
 // 800k vertices (8 MB) is well above the ~66k the model needs; the wasm
 // allocator needs a buffer this large to avoid a failed grow in the build.
-const CAP_VERTICES: u64 = 800000
+const CAP_VERTICES: u64 = 1100000
 
 pub fn build(mut out: [f32]) -> u64 {
     let s = Mesh {}

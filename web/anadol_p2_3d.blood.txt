@@ -214,7 +214,7 @@ namespace anadol_p2_3d
 const X_WT: f64 = 0.800     // windscreen top x
 const X_CAB_TOP_REAR: f64 = -0.325
 const Z_BELT: f64 = 0.715   // cab half-width at the beltline
-const Z_ROOF: f64 = 0.585   // half-width at the roof rail
+const Z_ROOF: f64 = 0.545   // half-width at the roof rail (rounder greenhouse)
 
 fn build_cab(mut out: [f32], mut s: Mesh) {
     for side in [-1.0f64, 1.0f64] {
@@ -306,8 +306,8 @@ fn build_cab(mut out: [f32], mut s: Mesh) {
         let xb = X_CAB_TOP_REAR - 0.045 + (X_WT - X_CAB_TOP_REAR + 0.045) * u
         let wa = Z_ROOF * std.f64.sqrt(std.f64.max(0.05, 1.0 - 0.70*(2.0*t-1.0)*(2.0*t-1.0)))
         let wb = Z_ROOF * std.f64.sqrt(std.f64.max(0.05, 1.0 - 0.70*(2.0*u-1.0)*(2.0*u-1.0)))
-        let ya = Y_ROOF - 0.012 * (2.0*t-1.0)*(2.0*t-1.0)
-        let yb = Y_ROOF - 0.012 * (2.0*u-1.0)*(2.0*u-1.0)
+        let ya = Y_ROOF - 0.030 * (2.0*t-1.0)*(2.0*t-1.0)
+        let yb = Y_ROOF - 0.030 * (2.0*u-1.0)*(2.0*u-1.0)
         quad_out(mut out, mut s, p(xa, ya, -wa), p(xa, ya, wa), p(xb, yb, wb), p(xb, yb, -wb))
     }
     // Rain gutters along both roof rails.
@@ -913,8 +913,8 @@ const PAINT_SKY: Ink = Ink { r:0.28, g:0.55, b:0.72, m:0.50 }
 const BODY: Ink = Ink { r:0.16, g:0.52, b:0.78, m:0.82 }
 const BODY_DARK: Ink = Ink { r:0.09, g:0.30, b:0.46, m:0.78 }
 const BODY_LIGHT: Ink = Ink { r:0.22, g:0.61, b:0.86, m:0.86 }
-const CHROME: Ink = Ink { r:0.76, g:0.80, b:0.83, m:1.00 }
-const CHROME_DARK: Ink = Ink { r:0.30, g:0.34, b:0.37, m:0.90 }
+const CHROME: Ink = Ink { r:0.90, g:0.93, b:0.95, m:1.00 }
+const CHROME_DARK: Ink = Ink { r:0.42, g:0.46, b:0.50, m:0.95 }
 const RUBBER: Ink = Ink { r:0.018, g:0.019, b:0.021, m:0.02 }
 const TRIM: Ink = Ink { r:0.014, g:0.015, b:0.017, m:0.05 }
 const GLASS: Ink = Ink { r:0.045, g:0.10, b:0.115, m:0.85 }
@@ -922,7 +922,7 @@ const GLASS_LIGHT: Ink = Ink { r:0.30, g:0.45, b:0.50, m:0.85 }
 const LENS_CLEAR: Ink = Ink { r:0.72, g:0.76, b:0.72, m:0.15 }
 const LENS_AMBER: Ink = Ink { r:0.78, g:0.36, b:0.045, m:0.15 }
 const LENS_RED: Ink = Ink { r:0.55, g:0.03, b:0.02, m:0.15 }
-const FLOOR_WOOD: Ink = Ink { r:0.29, g:0.20, b:0.10, m:0.03 }
+const FLOOR_WOOD: Ink = Ink { r:0.075, g:0.078, b:0.082, m:0.10 }
 const PLATE: Ink = Ink { r:0.82, g:0.83, b:0.78, m:0.20 }
 const FRAME: Ink = Ink { r:0.045, g:0.050, b:0.055, m:0.60 }
 
@@ -1099,18 +1099,33 @@ fn build_hood(mut out: [f32], mut s: Mesh) {
             quad_smooth(mut out, mut s, p0, p1, p2, p3, n0, n1, n2, n3)
         }
     }
-    // Central crease: a fine raised spine along the centre line.
-    for k in 0..24 {
-        let t = k.to_f64() / 24.0
-        let u = (k+1).to_f64() / 24.0
-        let xa = X_COWL + (X_NOSE - X_COWL) * t
-        let xb = X_COWL + (X_NOSE - X_COWL) * u
-        let ya = hood_height(xa) + hood_crown(0.0) + 0.006
-        let yb = hood_height(xb) + hood_crown(0.0) + 0.006
-        s.ink = BODY_LIGHT
-        face_out(mut out, mut s,
-            p(xa, ya, 0.0), p(xb, yb, 0.0), p(xb, yb - 0.008, 0.014), p(xa, ya - 0.008, 0.014),
-            p(0.0, 1.0, 0.15), BODY_LIGHT)
+    // Twin longitudinal creases: two raised ribs either side of the centre
+    // line, as on the reference pickup's bonnet.
+    for zc in [-0.170f64, 0.170f64] {
+        for k in 0..24 {
+            let t = k.to_f64() / 24.0
+            let u = (k+1).to_f64() / 24.0
+            let xa = X_COWL + (X_NOSE - X_COWL) * t
+            let xb = X_COWL + (X_NOSE - X_COWL) * u
+            let wa = hood_half(xa)
+            let wb = hood_half(xb)
+            let ua = zc / wa
+            let ub = zc / wb
+            let ya = hood_height(xa) + hood_crown(ua) + 0.007
+            let yb = hood_height(xb) + hood_crown(ub) + 0.007
+            s.ink = BODY_LIGHT
+            face_out(mut out, mut s,
+                p(xa, ya, zc - 0.016), p(xb, yb, zc - 0.016),
+                p(xb, yb, zc + 0.016), p(xa, ya, zc + 0.016),
+                p(0.0, 1.0, 0.0), BODY_LIGHT)
+            s.ink = BODY_DARK
+            quad_out(mut out, mut s,
+                p(xa, ya - 0.007, zc - 0.016), p(xb, yb - 0.007, zc - 0.016),
+                p(xb, yb - 0.007, zc - 0.018), p(xa, ya - 0.007, zc - 0.018))
+            quad_out(mut out, mut s,
+                p(xa, ya - 0.007, zc + 0.018), p(xb, yb - 0.007, zc + 0.018),
+                p(xb, yb - 0.007, zc + 0.016), p(xa, ya - 0.007, zc + 0.016))
+        }
     }
     // Shut line where the bonnet meets the front wings (both sides): a thin
     // dark bead sitting 3 mm proud of the panel, 20 segments per side.
@@ -1247,13 +1262,21 @@ fn build_wheel(mut out: [f32], mut s: Mesh, axle_x: f64, side: f64) {
         if side > 0.0 { face_out(mut out, mut s, o0, o1, d1, d0, p(0.0, 0.0, so), CHROME_DARK) }
         else { face_out(mut out, mut s, o1, o0, d0, d1, p(0.0, 0.0, so), CHROME_DARK) }
     }
+    // Dark inner dish behind the rim face - gives the wheel real depth.
+    s.ink = TRIM
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, c.z + so*(hw - 0.055)), HUB_R*0.94, HUB_R*0.94, 0.012, TRIM)
 
-    // Chrome hub cap: domed disc with a pressed centre, on the outboard face.
+    // Bright chrome hub ring around the cap (the reference shows a flat
+    // polished disc with a chrome ring, not a plain dome).
     let zc = c.z + so * (hw + 0.004)
     s.ink = CHROME
-    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc), CAP_R, CAP_R, 0.030, CHROME)
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc), CAP_R*1.12, CAP_R*1.12, 0.016, CHROME)
     s.ink = CHROME_DARK
-    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.020), CAP_R*0.42, CAP_R*0.42, 0.010, CHROME_DARK)
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.013), CAP_R*0.86, CAP_R*0.86, 0.008, CHROME_DARK)
+    s.ink = CHROME
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.020), CAP_R*0.56, CAP_R*0.56, 0.012, CHROME)
+    s.ink = CHROME_DARK
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.028), CAP_R*0.22, CAP_R*0.22, 0.008, CHROME_DARK)
 
     // Five lug nuts around the cap.
     s.ink = CHROME_DARK

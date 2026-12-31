@@ -72,13 +72,21 @@ fn build_wheel(mut out: [f32], mut s: Mesh, axle_x: f64, side: f64) {
         if side > 0.0 { face_out(mut out, mut s, o0, o1, d1, d0, p(0.0, 0.0, so), CHROME_DARK) }
         else { face_out(mut out, mut s, o1, o0, d0, d1, p(0.0, 0.0, so), CHROME_DARK) }
     }
+    // Dark inner dish behind the rim face - gives the wheel real depth.
+    s.ink = TRIM
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, c.z + so*(hw - 0.055)), HUB_R*0.94, HUB_R*0.94, 0.012, TRIM)
 
-    // Chrome hub cap: domed disc with a pressed centre, on the outboard face.
+    // Bright chrome hub ring around the cap (the reference shows a flat
+    // polished disc with a chrome ring, not a plain dome).
     let zc = c.z + so * (hw + 0.004)
     s.ink = CHROME
-    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc), CAP_R, CAP_R, 0.030, CHROME)
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc), CAP_R*1.12, CAP_R*1.12, 0.016, CHROME)
     s.ink = CHROME_DARK
-    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.020), CAP_R*0.42, CAP_R*0.42, 0.010, CHROME_DARK)
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.013), CAP_R*0.86, CAP_R*0.86, 0.008, CHROME_DARK)
+    s.ink = CHROME
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.020), CAP_R*0.56, CAP_R*0.56, 0.012, CHROME)
+    s.ink = CHROME_DARK
+    ellipsoid(mut out, mut s, p(axle_x, WHEEL_R, zc + so*0.028), CAP_R*0.22, CAP_R*0.22, 0.008, CHROME_DARK)
 
     // Five lug nuts around the cap.
     s.ink = CHROME_DARK
